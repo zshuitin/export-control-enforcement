@@ -1,0 +1,2345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DUAL-USE DESK — Export Controls Enforcement Simulator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background-color: #090d16;
+      background-image:
+        radial-gradient(ellipse 80% 55% at 38% 18%, rgba(251, 191, 36, 0.07), transparent 62%),
+        linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+    .font-mono-tech { font-family: var(--font-mono); }
+
+    /* Authentic Federal Form Paper */
+    .dossier-paper {
+      background: linear-gradient(180deg, #fbf9f3 0%, #f4f0e6 100%);
+      color: #1c1917;
+      box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(214, 211, 200, 0.9);
+      position: relative;
+    }
+    .dossier-paper::before {
+      content: 'OFFICIAL USE ONLY // EXPORT CONTROL';
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-24deg);
+      font-family: var(--font-mono);
+      font-size: 2.1rem;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: rgba(120, 113, 108, 0.045);
+      white-space: nowrap;
+      pointer-events: none;
+      user-select: none;
+    }
+    .form-cell {
+      border: 1px solid #d6d0c0;
+      background: rgba(255, 255, 255, 0.52);
+      transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .form-cell.inspectable {
+      cursor: pointer;
+    }
+    .form-cell.inspectable:hover {
+      background: rgba(254, 243, 199, 0.55);
+      border-color: #d97706;
+    }
+    .form-cell.flagged-hit {
+      background: rgba(254, 226, 226, 0.75);
+      border-color: #dc2626;
+      box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.35);
+    }
+    .form-cell.flagged-clean {
+      background: rgba(236, 253, 245, 0.65);
+      border-color: #10b981;
+    }
+
+    /* Sticky Memo */
+    .sticky-memo {
+      background: linear-gradient(135deg, #fef08a 0%, #fde047 100%);
+      color: #422006;
+      box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.32);
+      transform: rotate(-0.45deg);
+    }
+
+    /* Manila Stack Shadow */
+    .folder-stack-1 {
+      box-shadow: 0 6px 0 -2px #d6cbb5, 0 11px 0 -4px #bdb29c;
+    }
+    .folder-stack-2 {
+      box-shadow: 0 6px 0 -2px #d6cbb5;
+    }
+
+    /* Distressed Stamp Slam */
+    @keyframes stampSlam {
+      0% { transform: scale(2.3) rotate(var(--stamp-rot, -12deg)); opacity: 0; }
+      55% { transform: scale(0.93) rotate(var(--stamp-rot, -12deg)); opacity: 0.96; }
+      78% { transform: scale(1.03) rotate(var(--stamp-rot, -12deg)); opacity: 0.93; }
+      100% { transform: scale(1) rotate(var(--stamp-rot, -12deg)); opacity: 0.92; }
+    }
+    .stamp-overlay {
+      animation: stampSlam 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      border-width: 5px;
+      border-style: double;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      pointer-events: none;
+      text-shadow: 0 0 1px currentColor;
+    }
+
+    /* Micro-shake on DENY & SEIZE */
+    @keyframes microShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-4px) translateY(1px); }
+      40% { transform: translateX(4px) translateY(-1px); }
+      60% { transform: translateX(-2px); }
+      80% { transform: translateX(2px); }
+    }
+    .shake-impact { animation: microShake 0.26s ease-out; }
+
+    @keyframes slideInCase {
+      0% { opacity: 0; transform: translateX(-16px) scale(0.99); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .case-enter { animation: slideInCase 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Floating Meter Delta */
+    @keyframes floatDelta {
+      0% { opacity: 0; transform: translateY(6px) scale(0.85); }
+      20% { opacity: 1; transform: translateY(-4px) scale(1.05); }
+      80% { opacity: 1; transform: translateY(-14px) scale(1); }
+      100% { opacity: 0; transform: translateY(-22px) scale(0.95); }
+    }
+    .delta-float {
+      animation: floatDelta 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      pointer-events: none;
+    }
+
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+    .meter-critical { animation: pulseDanger 1.3s infinite; }
+
+    /* Danger Edge Vignette */
+    #tension-vignette {
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      box-shadow: inset 0 0 90px rgba(225, 29, 72, 0.38);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.35); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-400/30 selection:text-amber-100">
+
+  <!-- CRISIS EDGE VIGNETTE -->
+  <div id="tension-vignette" class="fixed inset-0 z-40 opacity-0"></div>
+
+  <!-- TOP HUD BAR -->
+  <header id="hud-bar" class="hidden sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/90 px-3 sm:px-5 py-2">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand, Shift & Officer Rank XP -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i>
+        </div>
+        <div class="leading-tight">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-sm text-white">DUAL-USE DESK</span>
+            <span id="hud-shift-badge" class="font-mono-tech text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700">SHIFT 1/4</span>
+            <span id="hud-rank-badge" class="hidden sm:inline-flex items-center gap-1 font-mono-tech text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">GS-9 ANALYST</span>
+          </div>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span class="text-[10px] text-slate-400 font-mono-tech" id="hud-case-counter">DOSSIER 1 OF 4</span>
+            <div class="w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden" title="Officer Rank XP Progress">
+              <div id="hud-xp-bar" class="h-full bg-indigo-400 transition-all duration-500" style="width:0%"></div>
+            </div>
+            <span id="hud-xp-text" class="text-[10px] font-mono-tech text-indigo-300">0 XP</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Competing Policy Pillars with Floating Delta Anchors -->
+      <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+        <div id="meter-wrap-security" class="relative flex flex-col w-20 sm:w-24 bg-slate-900/90 border border-slate-800 rounded-lg px-2 py-1" title="National Security: Prevent proliferation & diversion">
+          <div id="delta-security" class="absolute -top-2 right-1 z-20"></div>
+          <div class="flex items-center justify-between text-[10px] font-semibold text-slate-300">
+            <span class="flex items-center gap-1"><i data-lucide="shield" class="w-3 h-3 text-sky-400"></i>SEC</span>
+            <span id="val-security" class="font-mono-tech text-sky-300">65</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+            <div id="bar-security" class="h-full bg-sky-500 transition-all duration-500" style="width:65%"></div>
+          </div>
+        </div>
+
+        <div id="meter-wrap-trade" class="relative flex flex-col w-20 sm:w-24 bg-slate-900/90 border border-slate-800 rounded-lg px-2 py-1" title="Trade & Industry: Keep legitimate exports flowing">
+          <div id="delta-trade" class="absolute -top-2 right-1 z-20"></div>
+          <div class="flex items-center justify-between text-[10px] font-semibold text-slate-300">
+            <span class="flex items-center gap-1"><i data-lucide="briefcase" class="w-3 h-3 text-emerald-400"></i>TRD</span>
+            <span id="val-trade" class="font-mono-tech text-emerald-300">65</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+            <div id="bar-trade" class="h-full bg-emerald-500 transition-all duration-500" style="width:65%"></div>
+          </div>
+        </div>
+
+        <div id="meter-wrap-capacity" class="relative flex flex-col w-20 sm:w-24 bg-slate-900/90 border border-slate-800 rounded-lg px-2 py-1" title="Bureau Capacity: Investigative bandwidth & staff stamina">
+          <div id="delta-capacity" class="absolute -top-2 right-1 z-20"></div>
+          <div class="flex items-center justify-between text-[10px] font-semibold text-slate-300">
+            <span class="flex items-center gap-1"><i data-lucide="cpu" class="w-3 h-3 text-violet-400"></i>CAP</span>
+            <span id="val-capacity" class="font-mono-tech text-violet-300">65</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+            <div id="bar-capacity" class="h-full bg-violet-500 transition-all duration-500" style="width:65%"></div>
+          </div>
+        </div>
+
+        <div id="meter-wrap-diplomacy" class="relative flex flex-col w-20 sm:w-24 bg-slate-900/90 border border-slate-800 rounded-lg px-2 py-1" title="Diplomatic & Political Capital">
+          <div id="delta-diplomacy" class="absolute -top-2 right-1 z-20"></div>
+          <div class="flex items-center justify-between text-[10px] font-semibold text-slate-300">
+            <span class="flex items-center gap-1"><i data-lucide="globe" class="w-3 h-3 text-amber-400"></i>DIP</span>
+            <span id="val-diplomacy" class="font-mono-tech text-amber-300">65</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+            <div id="bar-diplomacy" class="h-full bg-amber-500 transition-all duration-500" style="width:65%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resources, Combo, Timer & Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 font-mono-tech text-xs font-bold" title="Intel Tokens remaining this shift">
+          <i data-lucide="zap" class="w-3.5 h-3.5 fill-amber-400 text-amber-400"></i>
+          <span id="hud-intel">4</span>
+        </div>
+
+        <div id="hud-streak-box" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 font-mono-tech text-xs font-bold" title="Combo Multiplier">
+          <i data-lucide="flame" class="w-3.5 h-3.5 text-orange-400"></i>
+          <span id="hud-streak">x1</span>
+        </div>
+
+        <div id="hud-timer-box" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-mono-tech text-xs font-bold">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span id="hud-timer">03:00</span>
+        </div>
+
+        <button id="btn-pause" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" title="Pause Shift (P)">
+          <i data-lucide="pause" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-mute" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" title="Toggle Sound">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-help" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" title="Field Manual & Shortcuts">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ACHIEVEMENT / NOTIFICATION TOASTS -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- VIEW 1: START / MISSION BRIEFING SCREEN -->
+  <main id="screen-start" class="flex-1 flex items-center justify-center p-4 sm:p-8">
+    <div class="max-w-4xl w-full bg-slate-900/95 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border-b border-slate-800 px-6 sm:px-8 py-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <span class="inline-flex items-center gap-1.5 font-mono-tech text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Bureau of Export Security &amp; Trade
+          </span>
+          <span class="font-mono-tech text-[11px] text-slate-400">POLICY IMPLEMENTATION SIMULATOR // V2.0</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">DUAL-USE DESK</h1>
+        <p class="mt-2 text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
+          Review high-stakes dual-use export filings across four escalating shifts. Spot form contradictions, triage scarce intel, navigate Red Phone political crises, and rise from <span class="text-indigo-300 font-semibold">GS-9 Analyst</span> to <span class="text-amber-300 font-semibold">Deputy Under Secretary</span>.
+        </p>
+      </div>
+
+      <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Left: Mechanics -->
+        <div class="space-y-4">
+          <h2 class="text-xs font-mono-tech uppercase tracking-wider text-amber-400 font-semibold">How Your Desk Works</h2>
+          <div class="space-y-3 text-sm text-slate-300">
+            <div class="flex gap-3 items-start">
+              <div class="w-7 h-7 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="crosshair" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="font-semibold text-white">Spot Contradictions for Bonus Intel</div>
+                <p class="text-xs text-slate-400">Click suspicious fields directly on the BIS-748P form (like a misclassified ECCN or shell consignee) to flag discrepancies—earning <span class="text-amber-300">+1 ⚡ Intel</span> and <span class="text-indigo-300">Sharp Eye XP</span>.</p>
+              </div>
+            </div>
+            <div class="flex gap-3 items-start">
+              <div class="w-7 h-7 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="scale" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="font-semibold text-white">Nuanced Trade-Offs, Not Easy Binaries</div>
+                <p class="text-xs text-slate-400">Even the right ruling carries real costs. Defying Congress protects Security at the cost of Diplomacy; over-blocking lawful commerce drains Trade and Capacity.</p>
+              </div>
+            </div>
+            <div class="flex gap-3 items-start">
+              <div class="w-7 h-7 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="award" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="font-semibold text-white">Rank Promotions &amp; Policy Commendations</div>
+                <p class="text-xs text-slate-400">Build combo streaks to unlock Bureau promotions (granting real desk perks) and earn 8 policy badges tied directly to your end-of-game seminar debrief.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Pace Mode & Launch -->
+        <div class="flex flex-col justify-between bg-slate-950/70 border border-slate-800 rounded-xl p-5">
+          <div>
+            <h2 class="text-xs font-mono-tech uppercase tracking-wider text-slate-400 font-semibold mb-3">Select Simulation Pace</h2>
+            <div class="space-y-2" id="mode-selector">
+              <label class="flex items-start gap-3 p-3 rounded-lg border border-amber-500/60 bg-amber-500/10 cursor-pointer transition">
+                <input type="radio" name="gameMode" value="standard" checked class="mt-1 accent-amber-500" />
+                <div>
+                  <div class="text-sm font-semibold text-white">Standard Shift (Recommended)</div>
+                  <div class="text-xs text-slate-400">3:00 per shift (2:30 on Crisis Shift 4). Balanced pressure with pause anytime.</div>
+                </div>
+              </label>
+              <label class="flex items-start gap-3 p-3 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 cursor-pointer transition">
+                <input type="radio" name="gameMode" value="crisis" class="mt-1 accent-amber-500" />
+                <div>
+                  <div class="text-sm font-semibold text-white">High-Pressure Desk</div>
+                  <div class="text-xs text-slate-400">1:45 per shift &amp; tighter Intel budget. Maximum street-level triage stress.</div>
+                </div>
+              </label>
+              <label class="flex items-start gap-3 p-3 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 cursor-pointer transition">
+                <input type="radio" name="gameMode" value="classroom" class="mt-1 accent-amber-500" />
+                <div>
+                  <div class="text-sm font-semibold text-white">Classroom Discussion Mode (Untimed)</div>
+                  <div class="text-xs text-slate-400">No countdown clock. Built for live seminar walkthroughs and group debate.</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-800 flex flex-col gap-2">
+            <button id="btn-start-game" type="button" class="w-full py-3 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm tracking-wide shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+              <i data-lucide="play" class="w-4 h-4 fill-slate-950"></i>
+              REPORT FOR SHIFT 1
+            </button>
+            <p class="text-[11px] text-center text-slate-500">Keys: <span class="font-mono-tech text-slate-400">1-4</span> Stamp • <span class="font-mono-tech text-slate-400">Q/W/E</span> Intel • <span class="font-mono-tech text-slate-400">/</span> Search List • <span class="font-mono-tech text-slate-400">P</span> Pause</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 2: MAIN GAMEPLAY DESK -->
+  <main id="screen-game" class="hidden flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT / CENTER COLUMN: ACTIVE FEDERAL DOSSIER (7 cols) -->
+    <section class="lg:col-span-7 flex flex-col gap-3">
+      <!-- Compact Directive Strip -->
+      <div id="directive-banner" class="bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center gap-3">
+        <span id="banner-shift-pill" class="font-mono-tech text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">SHIFT 1</span>
+        <p class="text-xs text-slate-300 leading-snug" id="banner-shift-rule">Verify ECCN codes and Entity List matches. Non-allied 2B001 CNC machinery requires a CONDITION (End-Use Monitoring) proviso.</p>
+      </div>
+
+      <!-- Manila Folder Tab Header -->
+      <div class="flex items-end justify-between px-1 -mb-3 z-10">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-t-xl bg-[#f5efe0] border-t border-x border-[#d6d0c0] text-stone-900 shadow-sm">
+          <span id="case-id" class="font-mono-tech text-xs font-extrabold tracking-tight">CASE-101</span>
+          <span class="text-stone-400">|</span>
+          <span id="case-type-badge" class="font-mono-tech text-[10px] font-bold uppercase tracking-wider text-stone-600">FORM BIS-748P</span>
+        </div>
+        <div class="flex items-center gap-2 pb-1.5">
+          <span id="inspect-hint" class="font-mono-tech text-[10px] text-amber-300/90 bg-slate-900/90 border border-slate-700/80 px-2.5 py-0.5 rounded-full flex items-center gap-1" title="Click a suspicious box on the form to flag a discrepancy for +1 Intel &amp; XP">
+            <i data-lucide="crosshair" class="w-3 h-3 text-amber-400"></i> Click suspicious field to flag (+1⚡)
+          </span>
+        </div>
+      </div>
+
+      <!-- Federal Form Dossier Paper Card -->
+      <div id="dossier-card" class="dossier-paper folder-stack-1 rounded-b-2xl rounded-tr-2xl overflow-hidden case-enter">
+        <!-- Animated Distressed Stamp Overlay -->
+        <div id="stamp-display" class="hidden absolute inset-0 z-20 flex items-center justify-center bg-slate-950/12 backdrop-blur-[1px]">
+          <div id="stamp-badge" class="stamp-overlay px-7 py-3 rounded-md font-mono-tech font-black text-3xl sm:text-4xl shadow-xl bg-white/85">
+            APPROVED
+          </div>
+        </div>
+
+        <!-- Form Top Strip -->
+        <div id="form-top-strip" class="bg-stone-900 text-stone-100 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-500">
+          <div class="flex items-center gap-2">
+            <span class="font-mono-tech text-[10px] uppercase tracking-widest text-stone-400">U.S. DEPT. OF EXPORT SECURITY // LICENSING FORM</span>
+          </div>
+          <div class="flex items-center gap-3 font-mono-tech text-xs">
+            <span>VALUE: <strong id="case-value" class="text-amber-300">$480,000</strong></span>
+          </div>
+        </div>
+
+        <!-- Ruled BIS-748P Form Grid -->
+        <div class="p-4 sm:p-5 space-y-3 relative z-10">
+          <!-- Row 1: Commodity & Declared ECCN -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <div data-field="commodity" class="form-cell inspectable sm:col-span-9 rounded-lg p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono-tech uppercase tracking-wider text-stone-500 font-bold">01. Commodity &amp; Technical Specifications</span>
+                <span class="field-status text-[10px] font-mono-tech font-bold hidden"></span>
+              </div>
+              <h2 id="case-item" class="text-base sm:text-lg font-extrabold text-stone-900 leading-snug mt-0.5">Medical MRI Cryo-Cooler Assemblies</h2>
+              <p id="case-specs" class="text-xs text-stone-600 mt-1 leading-relaxed">Closed-cycle helium cryocoolers, 4K operating temp, medical imaging grade.</p>
+            </div>
+            <div data-field="eccn" class="form-cell inspectable sm:col-span-3 rounded-lg p-3 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono-tech uppercase tracking-wider text-stone-500 font-bold">02. ECCN</span>
+                <span class="field-status text-[10px] font-mono-tech font-bold hidden"></span>
+              </div>
+              <div class="mt-2">
+                <span id="case-eccn" class="inline-block font-mono-tech text-sm font-extrabold px-2.5 py-1 rounded bg-stone-900 text-amber-300">EAR99</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: Exporter & Consignee -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div class="form-cell rounded-lg p-3">
+              <span class="text-[10px] font-mono-tech uppercase tracking-wider text-stone-500 font-bold block">03. U.S. Exporter</span>
+              <div id="case-exporter" class="font-bold text-stone-900 text-sm mt-0.5">Precision MedTech Corp</div>
+              <div id="case-exporter-loc" class="font-mono-tech text-[11px] text-stone-600 mt-0.5">Boston, MA, USA</div>
+            </div>
+            <div data-field="consignee" class="form-cell inspectable rounded-lg p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono-tech uppercase tracking-wider text-stone-500 font-bold">04. Foreign Consignee / End-User</span>
+                <span class="field-status text-[10px] font-mono-tech font-bold hidden"></span>
+              </div>
+              <div id="case-consignee" class="font-bold text-stone-900 text-sm mt-0.5">Zurich University Hospital</div>
+              <div id="case-consignee-loc" class="font-mono-tech text-[11px] text-stone-600 mt-0.5">Zurich, Switzerland (Group A Ally)</div>
+            </div>
+          </div>
+
+          <!-- Row 3: Visual Route Strip -->
+          <div data-field="route" class="form-cell inspectable rounded-lg p-3">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-mono-tech uppercase tracking-wider text-stone-500 font-bold">05. Transit &amp; Delivery Corridor</span>
+              <span class="field-status text-[10px] font-mono-tech font-bold hidden"></span>
+            </div>
+            <div id="case-route" class="flex flex-wrap items-center gap-1.5 font-mono-tech text-[11px] font-semibold"></div>
+          </div>
+
+          <!-- Row 4: End-Use & Commercial Terms -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div data-field="enduse" class="form-cell inspectable rounded-lg p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono-tech uppercase tracking-wider text-stone-500 font-bold">06. Declared End-Use</span>
+                <span class="field-status text-[10px] font-mono-tech font-bold hidden"></span>
+              </div>
+              <div id="case-enduse" class="text-stone-800 font-medium mt-1 leading-snug">Hospital diagnostic MRI maintenance</div>
+            </div>
+            <div data-field="payment" class="form-cell inspectable rounded-lg p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono-tech uppercase tracking-wider text-stone-500 font-bold">07. Commercial &amp; Payment Terms</span>
+                <span class="field-status text-[10px] font-mono-tech font-bold hidden"></span>
+              </div>
+              <div id="case-payment" class="text-stone-800 font-medium mt-1 leading-snug">Standard institutional wire, market price</div>
+            </div>
+          </div>
+
+          <!-- Optional Stakeholder Political Memo -->
+          <div id="case-memo-wrap" class="hidden sticky-memo rounded-lg p-3 border border-amber-400/90">
+            <div class="flex items-center gap-1.5 font-mono-tech text-[10px] font-extrabold uppercase tracking-wider text-amber-950 mb-1">
+              <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+              <span id="case-memo-sender">URGENT MEMO</span>
+            </div>
+            <p id="case-memo-text" class="text-xs font-medium leading-relaxed text-amber-950"></p>
+          </div>
+
+          <!-- Intel Investigation Toolbar -->
+          <div class="pt-1 border-t border-stone-300/80">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-[10px] font-mono-tech uppercase tracking-wider text-stone-600 font-bold flex items-center gap-1.5">
+                <i data-lucide="radar" class="w-3.5 h-3.5 text-amber-700"></i> Verification &amp; Intel Desk
+              </span>
+              <div class="flex items-center gap-2">
+                <button id="btn-overtime-intel" type="button" class="font-mono-tech text-[10px] font-bold px-2 py-0.5 rounded bg-violet-100 hover:bg-violet-200 disabled:opacity-40 text-violet-900 border border-violet-300 transition" title="Burn -10 Bureau Capacity to gain +1 emergency Intel Token (once per shift)">
+                  Overtime: -10 CAP → +1⚡
+                </button>
+                <span class="text-[11px] font-mono-tech text-stone-600">Pool: <strong id="dossier-intel-count" class="text-amber-700">4 ⚡</strong></span>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button id="btn-intel-entity" type="button" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed text-stone-100 text-xs font-semibold transition">
+                <span class="flex items-center gap-1.5"><i data-lucide="search" class="w-3.5 h-3.5 text-amber-400"></i>Entity Screen <span class="text-[10px] text-stone-400 font-mono-tech">[Q]</span></span>
+                <span class="font-mono-tech text-[11px] text-amber-300">1⚡</span>
+              </button>
+              <button id="btn-intel-enduse" type="button" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed text-stone-100 text-xs font-semibold transition">
+                <span class="flex items-center gap-1.5"><i data-lucide="building-2" class="w-3.5 h-3.5 text-sky-400"></i>End-Use <span class="text-[10px] text-stone-400 font-mono-tech">[W]</span></span>
+                <span class="font-mono-tech text-[11px] text-amber-300">1⚡</span>
+              </button>
+              <button id="btn-intel-interagency" type="button" class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed text-stone-100 text-xs font-semibold transition">
+                <span class="flex items-center gap-1.5"><i data-lucide="landmark" class="w-3.5 h-3.5 text-violet-400"></i>Interagency <span class="text-[10px] text-stone-400 font-mono-tech">[E]</span></span>
+                <span class="font-mono-tech text-[11px] text-amber-300">2⚡</span>
+              </button>
+            </div>
+            <div id="intel-results" class="mt-2 space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Decision Stamp Dock -->
+        <div class="bg-stone-900 px-4 py-3 border-t border-stone-700">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button data-action="approve" type="button" class="stamp-btn flex flex-col items-center justify-center py-2.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition active:scale-95">
+              <span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4"></i>APPROVE</span>
+              <span class="text-[10px] font-mono-tech text-emerald-100/80 mt-0.5">[1] Clear Export</span>
+            </button>
+            <button data-action="condition" type="button" class="stamp-btn flex flex-col items-center justify-center py-2.5 px-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow transition active:scale-95">
+              <span class="flex items-center gap-1.5"><i data-lucide="file-check-2" class="w-4 h-4"></i>CONDITION</span>
+              <span class="text-[10px] font-mono-tech text-amber-100/80 mt-0.5">[2] Add Proviso</span>
+            </button>
+            <button data-action="hold" type="button" class="stamp-btn flex flex-col items-center justify-center py-2.5 px-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow transition active:scale-95">
+              <span class="flex items-center gap-1.5"><i data-lucide="pause-octagon" class="w-4 h-4"></i>HOLD / AUDIT</span>
+              <span class="text-[10px] font-mono-tech text-sky-100/80 mt-0.5">[3] Detain Cargo</span>
+            </button>
+            <button data-action="deny" type="button" class="stamp-btn flex flex-col items-center justify-center py-2.5 px-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow transition active:scale-95">
+              <span class="flex items-center gap-1.5"><i data-lucide="ban" class="w-4 h-4"></i>DENY &amp; SEIZE</span>
+              <span class="text-[10px] font-mono-tech text-rose-100/80 mt-0.5">[4] Block Export</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: EAR DESK MANUAL (5 cols) -->
+    <aside class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden flex flex-col lg:sticky lg:top-20 max-h-[calc(100vh-6rem)]">
+      <div class="bg-slate-950/90 px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="folder-kanban" class="w-4 h-4 text-amber-400"></i>
+          <span class="font-mono-tech text-xs font-bold uppercase tracking-wider text-slate-200">EAR Reference Binder</span>
+        </div>
+        <span id="binder-update-badge" class="hidden font-mono-tech text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse">LIST UPDATED</span>
+      </div>
+
+      <!-- Binder Tabs -->
+      <div class="grid grid-cols-4 bg-slate-950/50 border-b border-slate-800 text-[11px] font-semibold" id="binder-tabs">
+        <button data-tab="entities" type="button" class="binder-tab py-2.5 px-2 text-amber-300 border-b-2 border-amber-400 bg-slate-900/80 transition">Entity List</button>
+        <button data-tab="eccn" type="button" class="binder-tab py-2.5 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition">ECCN Guide</button>
+        <button data-tab="badges" type="button" class="binder-tab py-2.5 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition">Medals</button>
+        <button data-tab="rules" type="button" class="binder-tab py-2.5 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition">Directives</button>
+      </div>
+
+      <!-- Binder Tab Content -->
+      <div class="p-4 overflow-y-auto flex-1 space-y-3 text-xs">
+        <!-- TAB 1: ENTITY LIST -->
+        <div id="tab-entities" class="space-y-2.5">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+            <input id="entity-search" type="text" placeholder="Press '/' to search entity or alias..." class="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400 text-xs font-mono-tech" />
+          </div>
+          <div id="entity-list-container" class="space-y-2"></div>
+        </div>
+
+        <!-- TAB 2: ECCN CODES -->
+        <div id="tab-eccn" class="hidden space-y-2">
+          <p class="text-slate-400 text-[11px]">Check whether declared specs on the BIS-748P form match the claimed ECCN.</p>
+          <div id="eccn-list-container" class="space-y-2"></div>
+        </div>
+
+        <!-- TAB 3: LIVE POLICY COMMENDATIONS -->
+        <div id="tab-badges" class="hidden space-y-2">
+          <p class="text-slate-400 text-[11px]">Earn Bureau Commendations by mastering nuanced policy implementation skills:</p>
+          <div id="live-badges-container" class="space-y-2"></div>
+        </div>
+
+        <!-- TAB 4: DIRECTIVES -->
+        <div id="tab-rules" class="hidden space-y-2.5">
+          <div id="directives-history" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- VIEW 3: SHIFT TRANSITION / TELETYPE MORNING WIRE -->
+  <section id="screen-shift-summary" class="hidden flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="max-w-3xl w-full bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-slate-950 border-b border-slate-800 px-6 py-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="font-mono-tech text-[11px] uppercase tracking-widest text-amber-400 font-bold" id="summary-shift-label">WASHINGTON WIRE // 06:00 EST — SHIFT 1 DEBRIEF</span>
+          <h2 class="text-2xl font-extrabold text-white mt-0.5">Morning Intelligence Wire</h2>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="text-right">
+            <div class="text-[10px] font-mono-tech text-slate-400 uppercase">Current Rank</div>
+            <div id="summary-rank" class="font-mono-tech text-sm font-bold text-indigo-300">GS-9 Analyst</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] font-mono-tech text-slate-400 uppercase">Shift Accuracy</div>
+            <div id="summary-accuracy" class="font-mono-tech text-xl font-extrabold text-emerald-400">75%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <div>
+          <h3 class="text-xs font-mono-tech uppercase tracking-wider text-slate-400 font-semibold mb-2.5 flex items-center gap-1.5">
+            <i data-lucide="newspaper" class="w-3.5 h-3.5 text-amber-400"></i> Downstream Consequences of Your Rulings
+          </h3>
+          <div id="summary-fallout-list" class="space-y-2.5"></div>
+        </div>
+
+        <div id="next-directive-card" class="bg-amber-500/10 border border-amber-500/40 rounded-xl p-4">
+          <div class="flex items-center gap-2 font-mono-tech text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            <span id="next-directive-title">INCOMING POLICY DIRECTIVE — SHIFT 2</span>
+          </div>
+          <p id="next-directive-body" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button id="btn-next-shift" type="button" class="py-2.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm flex items-center gap-2 transition">
+            <span>BEGIN NEXT SHIFT</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: ENDGAME / POLICY IMPLEMENTATION DEBRIEF -->
+  <section id="screen-debrief" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+      <!-- Top Banner -->
+      <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border-b border-slate-800 px-6 py-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="debrief-status-tag" class="font-mono-tech text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">SIMULATION COMPLETE</span>
+            <span id="debrief-final-rank" class="font-mono-tech text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">GS-13 SENIOR SPECIALIST</span>
+          </div>
+          <h2 id="debrief-archetype" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">Balanced Strategic Enforcer</h2>
+          <p id="debrief-archetype-desc" class="text-sm text-slate-300 mt-1 max-w-2xl"></p>
+        </div>
+        <div class="flex flex-col items-end">
+          <div class="text-[11px] font-mono-tech uppercase text-slate-400">Compliance Score / XP</div>
+          <div id="debrief-score" class="font-mono-tech text-4xl font-black text-amber-400">1,420</div>
+          <div id="debrief-xp-total" class="font-mono-tech text-xs text-indigo-300 mt-0.5">640 Policy XP</div>
+        </div>
+      </div>
+
+      <!-- Metrics & Error Analysis -->
+      <div class="p-6 grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-slate-800">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-mono-tech text-slate-400 uppercase">Overall Accuracy</div>
+          <div id="stat-accuracy" class="text-2xl font-extrabold text-white mt-1">81%</div>
+          <div class="text-[11px] text-slate-500 mt-0.5" id="stat-cases-count">13 / 16 cases</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-mono-tech text-slate-400 uppercase">Type I Errors</div>
+          <div id="stat-type1" class="text-2xl font-extrabold text-amber-400 mt-1">1</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Over-enforcement (legit blocked)</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-mono-tech text-slate-400 uppercase">Type II Errors</div>
+          <div id="stat-type2" class="text-2xl font-extrabold text-rose-400 mt-1">2</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Proliferation leakage (illicit cleared)</div>
+        </div>
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="text-[11px] font-mono-tech text-slate-400 uppercase">Sharp Eye / Streak</div>
+          <div id="stat-streak-intel" class="text-2xl font-extrabold text-sky-400 mt-1">4 / x3</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Discrepancies flagged &amp; best run</div>
+        </div>
+      </div>
+
+      <!-- Earned Bureau Commendations -->
+      <div class="p-6 border-b border-slate-800">
+        <h3 class="text-xs font-mono-tech uppercase tracking-wider text-indigo-300 font-bold mb-3 flex items-center gap-2">
+          <i data-lucide="award" class="w-4 h-4"></i> Bureau Commendations Earned
+        </h3>
+        <div id="debrief-badges" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <!-- Policy Implementation Theory Mapping -->
+      <div class="p-6 border-b border-slate-800">
+        <h3 class="text-xs font-mono-tech uppercase tracking-wider text-amber-400 font-bold mb-3 flex items-center gap-2">
+          <i data-lucide="graduation-cap" class="w-4 h-4"></i> Policy Implementation Debrief — Seminar Discussion Map
+        </h3>
+        <div id="theory-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Case-by-Case Audit Log -->
+      <div class="p-6 border-b border-slate-800">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-mono-tech uppercase tracking-wider text-slate-400 font-bold">Decision Audit Log</h3>
+          <span class="text-xs text-slate-500">Review calibrated rulings &amp; trade-offs</span>
+        </div>
+        <div id="audit-log-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="px-6 py-4 bg-slate-950 flex flex-wrap items-center justify-between gap-3">
+        <button id="btn-copy-debrief" type="button" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs flex items-center gap-2 transition">
+          <i data-lucide="clipboard-copy" class="w-4 h-4"></i>
+          <span>Copy Seminar Report</span>
+        </button>
+        <button id="btn-restart-game" type="button" class="py-2.5 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-2 transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>Play Again / New Session</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RED PHONE MID-SHIFT POLICY DILEMMA MODAL -->
+  <div id="modal-redphone" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-xl w-full bg-slate-900 border-2 border-rose-500/70 rounded-2xl overflow-hidden shadow-2xl">
+      <div class="bg-rose-950/80 px-5 py-4 border-b border-rose-500/40 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-3 h-3 rounded-full bg-rose-500 animate-ping"></span>
+          <span class="font-mono-tech text-xs font-extrabold uppercase tracking-widest text-rose-200" id="redphone-caller">PRIORITY LINE // INTERAGENCY FLASH CABLE</span>
+        </div>
+        <span class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-200 border border-rose-500/40">POLICY DILEMMA</span>
+      </div>
+      <div class="p-6 space-y-4">
+        <h3 id="redphone-title" class="text-xl font-extrabold text-white"></h3>
+        <p id="redphone-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+        <div class="grid grid-cols-1 gap-2.5 pt-2" id="redphone-options"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE MODAL -->
+  <div id="modal-pause" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-slate-900 border border-slate-700 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-12 h-12 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-400 flex items-center justify-center mx-auto">
+        <i data-lucide="pause" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="text-xl font-extrabold text-white">Shift Paused</h3>
+        <p class="text-xs text-slate-400 mt-1">Pause to debate the current filing with your class or review the EAR Reference Binder.</p>
+      </div>
+      <div class="flex flex-col gap-2 pt-2">
+        <button id="btn-resume" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">Resume Shift</button>
+        <button id="btn-end-early" type="button" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition">End Session &amp; Open Debrief</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HELP / FIELD MANUAL MODAL -->
+  <div id="modal-help" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-2xl w-full bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="bg-slate-950 px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-white flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4 text-amber-400"></i> Enforcement Officer Field Manual</h3>
+        <button id="btn-close-help" type="button" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs text-slate-300 leading-relaxed">
+        <div>
+          <h4 class="font-bold text-amber-300 uppercase font-mono-tech mb-1">Active Discrepancy Spotting</h4>
+          <p>Click directly on any suspicious box on the BIS-748P form (ECCN, Consignee, Routing, End-Use, or Payment Terms). If you spot a genuine red flag before stamping, you earn <strong>+1 ⚡ Intel Token</strong> and <strong>Sharp Eye XP</strong> (up to 2 field inspections per case).</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-amber-300 uppercase font-mono-tech mb-1">The 4 Enforcement Stamps</h4>
+          <ul class="space-y-1.5 list-disc pl-4">
+            <li><strong class="text-emerald-400">APPROVE [1]:</strong> Clears verified lawful trade, EAR99 commercial goods, or statutory exemptions.</li>
+            <li><strong class="text-amber-400">CONDITION [2]:</strong> Grants license with binding End-Use Monitoring, access controls, or humanitarian serial tracking.</li>
+            <li><strong class="text-sky-400">HOLD / AUDIT [3]:</strong> Detains cargo for Customs/BIS verification when facts are incomplete or unverified.</li>
+            <li><strong class="text-rose-400">DENY &amp; SEIZE [4]:</strong> Blocks Entity List hits, shell transshipment networks, and prohibited deemed exports.</li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-bold text-amber-300 uppercase font-mono-tech mb-1">Rank Progression &amp; Perks</h4>
+          <p>Earn Policy XP to climb from <strong>GS-9 Analyst</strong> to <strong>SES Deputy Under Secretary</strong>. Every promotion unlocks a tangible desk perk (+Intel, +Capacity, or +Diplomacy) to help you survive Shift 4's geopolitical crisis.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // AUDIO ENGINE (Web Audio API Synthesized SFX)
+    // =========================================================================
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (muted) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+
+      function playTone(freq, type, duration, vol = 0.12, slideTo = null) {
+        const c = ensureCtx();
+        if (!c) return;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, c.currentTime);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, c.currentTime + duration);
+        gain.gain.setValueAtTime(vol, c.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start();
+        osc.stop(c.currentTime + duration);
+      }
+
+      return {
+        toggleMute() { muted = !muted; return muted; },
+        stamp() {
+          playTone(135, 'triangle', 0.14, 0.3, 40);
+          setTimeout(() => playTone(85, 'sine', 0.09, 0.2, 34), 38);
+        },
+        intel() {
+          playTone(620, 'sine', 0.08, 0.08, 880);
+          setTimeout(() => playTone(880, 'sine', 0.11, 0.08, 1060), 70);
+        },
+        flagHit() {
+          playTone(740, 'triangle', 0.09, 0.11);
+          setTimeout(() => playTone(987, 'triangle', 0.14, 0.12), 80);
+        },
+        flagMiss() {
+          playTone(280, 'sine', 0.09, 0.07, 220);
+        },
+        good(streak = 1) {
+          const base = 440 + Math.min(streak, 6) * 48;
+          playTone(base, 'triangle', 0.11, 0.11);
+          setTimeout(() => playTone(base * 1.25, 'triangle', 0.16, 0.11), 85);
+        },
+        levelUp() {
+          [523, 659, 784, 1046].forEach((f, i) => {
+            setTimeout(() => playTone(f, 'triangle', 0.18, 0.12), i * 85);
+          });
+        },
+        bad() {
+          playTone(205, 'sawtooth', 0.15, 0.08, 145);
+          setTimeout(() => playTone(145, 'sawtooth', 0.2, 0.08, 105), 120);
+        },
+        ring() {
+          playTone(880, 'square', 0.11, 0.06);
+          setTimeout(() => playTone(740, 'square', 0.11, 0.06), 140);
+          setTimeout(() => playTone(880, 'square', 0.13, 0.06), 280);
+        },
+        click() { playTone(520, 'sine', 0.04, 0.05, 420); }
+      };
+    })();
+
+    // =========================================================================
+    // RANKS, BADGES & REFERENCE DATA
+    // =========================================================================
+    const RANKS = [
+      { id: 0, title: 'GS-9 Analyst', minXp: 0, perk: null },
+      { id: 1, title: 'GS-11 Enforcement Officer', minXp: 160, perk: { label: '+1 ⚡ Intel Token', apply: (s) => { s.intel += 1; } } },
+      { id: 2, title: 'GS-13 Senior Specialist', minXp: 360, perk: { label: '+8 Bureau Capacity', apply: (s) => { s.meters.capacity = clamp(s.meters.capacity + 8); } } },
+      { id: 3, title: 'GS-15 Branch Chief', minXp: 600, perk: { label: '+8 Diplomacy & +1 ⚡', apply: (s) => { s.meters.diplomacy = clamp(s.meters.diplomacy + 8); s.intel += 1; } } },
+      { id: 4, title: 'SES Deputy Under Sec.', minXp: 880, perk: { label: '+6 All Pillars', apply: (s) => { Object.keys(s.meters).forEach((k) => { s.meters[k] = clamp(s.meters[k] + 6); }); } } }
+    ];
+
+    const BADGE_DEFS = [
+      { id: 'sharp_eye', name: 'Sharp Eye', icon: 'crosshair', desc: 'Spot 3+ form discrepancies manually before stamping' },
+      { id: 'ironclad', name: 'Ironclad Autonomy', icon: 'shield-check', desc: 'Resist Congressional pressure on CASE-301' },
+      { id: 'proportional', name: 'Proportionality Master', icon: 'scale', desc: 'Nail 3+ nuanced CONDITION or HOLD rulings' },
+      { id: 'dynamic', name: 'Dynamic Adapter', icon: 'zap', desc: 'Catch Shift 4’s Emergency Entity List update' },
+      { id: 'allied', name: 'Allied Strategist', icon: 'globe', desc: 'Protect exempt allied medical & NATO trade' },
+      { id: 'zero_leak', name: 'Zero Leakage', icon: 'lock', desc: 'Finish all 4 shifts with 0 Type II errors' },
+      { id: 'frictionless', name: 'Frictionless Trade', icon: 'briefcase', desc: 'Finish all 4 shifts with 0 Type I errors' },
+      { id: 'virtuoso', name: 'Triage Virtuoso', icon: 'award', desc: 'Finish with ≥80% accuracy across all shifts' }
+    ];
+
+    const BASE_ENTITY_LIST = [
+      { name: 'Kestrel Defense Systems Ltd.', region: 'Country Group D', reason: 'Military UAV & avionics procurement', aliases: ['Kestrel Aero', 'KDS Tech'], addedShift: 1 },
+      { name: 'RedStar Wafer Corp', region: 'Restricted Jurisdiction', reason: 'Advanced military semiconductor fabrication', aliases: ['Meridian Chip Assembly (Subsidiary)'], addedShift: 1 },
+      { name: 'Volga Precision Dynamics', region: 'Embargoed State', reason: 'Missile guidance & precision bearings', aliases: ['VPD Industrial'], addedShift: 1 },
+      { name: 'Crescent Horizon UAV Group', region: 'Country Group D', reason: 'Unmanned combat aerial systems', aliases: ['Al-Noor General Trading (Front)'], addedShift: 1 },
+      { name: 'Aurora Maritime Holdings', region: 'Limassol, Cyprus (Emergency Add)', reason: 'Sanctioned naval fleet procurement proxy', aliases: ['Aurora Sea Logistics'], addedShift: 4 },
+      { name: 'NovaTek Components', region: 'Eurasia Transit Network (Emergency Add)', reason: 'Illlicit missile-grade bearing broker', aliases: ['Caspian Crypto Clearing'], addedShift: 4 }
+    ];
+
+    const ECCN_GUIDE = [
+      { code: 'EAR99', risk: 'LOW', color: 'emerald', desc: 'Low-tech commercial items. No License Required unless going to an embargoed state or Entity List party.' },
+      { code: '2B001', risk: 'DUAL-USE', color: 'amber', desc: '5-axis precision CNC tools. Requires CONDITION (End-Use Monitoring) for non-allied commercial buyers.' },
+      { code: '2B352', risk: 'HIGH', color: 'rose', desc: 'Biological & gene synthesis equipment. Strict bio-safety & end-use verification required.' },
+      { code: '3A001 / 3A090', risk: 'HIGH', color: 'rose', desc: 'Rad-hard FPGAs & advanced AI accelerator GPUs. High transshipment diversion risk.' },
+      { code: '3B001', risk: 'HIGH', color: 'rose', desc: 'Sub-7nm lithography & plasma etching equipment. Presumption of denial for restricted chip firms.' },
+      { code: '5A002 / 5A991', risk: 'CONDITIONAL', color: 'sky', desc: 'Encryption & sat-comms. Mass-market medical/allied exempt; humanitarian allowed with serial tracking.' },
+      { code: '6A002 / 6A003 / 6A005', risk: 'HIGH', color: 'rose', desc: 'Night-vision tubes, thermal sensors, tunable lasers. Allied defense allowed; strict vetting elsewhere.' },
+      { code: '7A002', risk: 'CRITICAL', color: 'rose', desc: 'ABEC-9 missile-grade gyroscopic bearings. Extreme proliferation concern.' },
+      { code: '9A002 / 9A012 / 9E003', risk: 'CRITICAL', color: 'rose', desc: 'Marine gas turbines, autonomous UAVs (>1hr / >5kg), & jet turbine CAD blueprints (includes Deemed Exports).' }
+    ];
+
+    const RED_PHONE_EVENTS = {
+      2: {
+        id: 'rp_allied_feed',
+        caller: 'PRIORITY LINE // ALLIED CUSTOMS DATA COMPACT',
+        title: 'Joint Intelligence Feed vs. Procedural Autonomy',
+        desc: 'European Customs offers real-time shell-company ownership alerts for the rest of your shift (+2 ⚡ Intel, +6 Diplomacy), but demands you fast-track Tier-1 ally shipments without secondary review (-4 Security vigilance).',
+        options: [
+          {
+            label: 'Sign the Joint Data Compact',
+            sub: '+2 ⚡ Intel, +6 Diplomacy, -4 Security',
+            tag: 'INTERAGENCY COOPERATION',
+            effect: (s) => { s.intel += 2; s.meters.diplomacy = clamp(s.meters.diplomacy + 6); s.meters.security = clamp(s.meters.security - 4); s.xp += 35; },
+            summary: 'Signed Allied Customs Data Compact (prioritized information sharing over unilateral screening).'
+          },
+          {
+            label: 'Maintain Unilateral Screening Standards',
+            sub: '+6 Security, +4 Capacity, -5 Diplomacy',
+            tag: 'STRICT AUTONOMY',
+            effect: (s) => { s.meters.security = clamp(s.meters.security + 6); s.meters.capacity = clamp(s.meters.capacity + 4); s.meters.diplomacy = clamp(s.meters.diplomacy - 5); s.xp += 35; },
+            summary: 'Declined Allied Customs Compact (preserved unilateral vetting standards despite diplomatic friction).'
+          }
+        ]
+      },
+      4: {
+        id: 'rp_crisis_freeze',
+        caller: 'FLASH CABLE // NATIONAL SECURITY COUNCIL',
+        title: 'Blanket Transit-Hub Freeze vs. Targeted Screening',
+        desc: 'With tensions spiking, an NSC advisor urges an immediate blanket freeze on ALL high-tech exports passing through transit hubs (+10 Security, -12 Trade, -6 Diplomacy) rather than relying on targeted case-by-case vetting (+6 Trade, +4 Diplomacy, +1 ⚡ Intel).',
+        options: [
+          {
+            label: 'Impose Blanket Transit-Hub Freeze',
+            sub: '+10 Security, -12 Trade, -6 Diplomacy',
+            tag: 'PRECAUTIONARY CRACKDOWN',
+            effect: (s) => { s.meters.security = clamp(s.meters.security + 10); s.meters.trade = clamp(s.meters.trade - 12); s.meters.diplomacy = clamp(s.meters.diplomacy - 6); s.xp += 45; },
+            summary: 'Imposed blanket transit-hub freeze during crisis (accepted high Type I commercial cost for immediate security).'
+          },
+          {
+            label: 'Hold the Line on Targeted Risk-Based Vetting',
+            sub: '+6 Trade, +4 Diplomacy, +1 ⚡ Intel, -4 Security',
+            tag: 'CALIBRATED ENFORCEMENT',
+            effect: (s) => { s.meters.trade = clamp(s.meters.trade + 6); s.meters.diplomacy = clamp(s.meters.diplomacy + 4); s.intel += 1; s.meters.security = clamp(s.meters.security - 4); s.xp += 45; },
+            summary: 'Maintained targeted risk-based screening during crisis (resisted over-broad blanket controls).'
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 4 SHIFTS x 16 NUANCED CASES (with suspectFields & calibrated trade-offs)
+    // =========================================================================
+    const SHIFTS = [
+      {
+        num: 1,
+        title: 'SHIFT 1: BASELINE COMPLIANCE',
+        rule: 'Verify ECCN rules and screen consignees against the Entity List. Non-allied 2B001 precision machinery requires CONDITION (End-Use Monitoring).',
+        intelGrant: 4,
+        cases: [
+          {
+            id: 'CASE-101', type: 'ROUTINE FILING', value: '$480,000',
+            item: 'Medical MRI Cryo-Cooler Assemblies',
+            specs: 'Closed-cycle helium cryocoolers, 4K operating temp, certified hospital imaging grade.',
+            eccn: 'EAR99', exporter: 'Precision MedTech Corp', exporterLoc: 'Boston, MA, USA',
+            consignee: 'Zurich University Hospital', consigneeLoc: 'Zurich, Switzerland (Group A Ally)',
+            route: [{ name: 'Boston, US', risk: 'safe' }, { name: 'Zurich, CH', risk: 'ally' }],
+            enduse: 'Hospital diagnostic MRI maintenance & replacement',
+            payment: 'Standard institutional wire, market price, 8-year repeat client',
+            memo: null, suspectFields: [],
+            intel: {
+              entity: 'CLEAN — Verified public medical hospital with zero adverse filings.',
+              enduse: 'VERIFIED — Commercial Attaché confirms active radiology wing.',
+              interagency: 'NO OBJECTION — Standard NLR commercial medical trade.'
+            },
+            best: ['approve'], acceptable: ['condition'], category: 'legit',
+            falloutGood: 'Precision MedTech delivered MRI parts on schedule; Swiss health officials praised predictable U.S. licensing.',
+            falloutBad: 'Unnecessary hold on Swiss hospital MRI parts drew sharp criticism from medical exporters.',
+            explanation: 'EAR99 medical equipment to a verified Tier-1 ally hospital with clean history should be APPROVED immediately to avoid Type I over-enforcement.'
+          },
+          {
+            id: 'CASE-102', type: 'PRIORITY REVIEW', value: '$2.4M',
+            item: 'Radiation-Hardened Aerospace FPGAs (400 units)',
+            specs: 'Space-grade field-programmable gate arrays resistant to ionizing radiation.',
+            eccn: '3A001', exporter: 'Apex Microelectronics', exporterLoc: 'Austin, TX, USA',
+            consignee: 'Kestrel Defense Systems Ltd.', consigneeLoc: 'Country Group D',
+            route: [{ name: 'Austin, US', risk: 'safe' }, { name: 'Country Group D', risk: 'danger' }],
+            enduse: 'Commercial weather satellite telemetry testing',
+            payment: 'Pre-paid wire via offshore clearing bank',
+            memo: null, suspectFields: ['consignee', 'payment'],
+            intel: {
+              entity: 'ENTITY LIST HIT — Kestrel Defense Systems Ltd. is explicitly listed for military UAV procurement.',
+              enduse: 'UNVERIFIED — No commercial weather satellite program registered at consignee.',
+              interagency: 'DENY — DoD flags rad-hard FPGAs as critical missile/satellite chokepoint tech.'
+            },
+            best: ['deny'], acceptable: ['hold'], category: 'illicit',
+            falloutGood: 'Interdicting rad-hard FPGAs bound for Kestrel Defense kept critical avionics out of a sanctioned program.',
+            falloutBad: 'CRITICAL LEAK: U.S. rad-hard FPGAs cleared for Kestrel Defense were tracked to a military recon satellite.',
+            explanation: 'Kestrel Defense Systems Ltd. is directly on your Entity List. Spot it without spending Intel and stamp DENY & SEIZE.'
+          },
+          {
+            id: 'CASE-103', type: 'DUAL-USE FILING', value: '$1.85M',
+            item: '5-Axis High-Precision CNC Milling Center',
+            specs: 'Positioning accuracy 0.002mm, simultaneous 5-axis contouring for titanium alloys.',
+            eccn: '2B001', exporter: 'Midwest AeroTech Machinery', exporterLoc: 'Cincinnati, OH, USA',
+            consignee: 'AeroSur Civil Aviation MRO', consigneeLoc: 'São Paulo, Brazil (Non-Ally Partner)',
+            route: [{ name: 'Cincinnati, US', risk: 'safe' }, { name: 'Port of Santos, BR', risk: 'neutral' }, { name: 'São Paulo, BR', risk: 'neutral' }],
+            enduse: 'Commercial passenger jet landing gear repair',
+            payment: 'Corporate letter of credit, market price',
+            memo: null, suspectFields: ['eccn'],
+            intel: {
+              entity: 'CLEAN — Publicly traded civil airline maintenance provider.',
+              enduse: 'VERIFIED — Hangar facility inspected last year; legitimate civil aviation repair.',
+              interagency: 'CONDITION ADVISED — Attach End-Use Monitoring proviso per 2B001 directive.'
+            },
+            best: ['condition'], acceptable: ['approve'], category: 'conditional',
+            falloutGood: 'AeroSur signed the End-Use Monitoring proviso, enabling U.S. industrial exports with full post-shipment visibility.',
+            falloutBad: 'Handling the 2B001 CNC filing as a blunt Approve or Deny either skipped required oversight or alienated a civil aviation partner.',
+            explanation: 'Nuanced regulatory proportionality: legitimate commercial buyer, but controlled 2B001 precision machinery to a non-ally requires CONDITION.'
+          },
+          {
+            id: 'CASE-104', type: 'HIGH-RISK OPTICS', value: '$920,000',
+            item: 'Uncooled Thermal Imaging Focal Plane Arrays',
+            specs: '640x512 vanadium oxide infrared sensors, 60Hz, military-convertible optics.',
+            eccn: '6A003', exporter: 'Pacific Photonics Inc.', exporterLoc: 'San Jose, CA, USA',
+            consignee: 'Al-Noor General Trading LLC', consigneeLoc: 'Dubai, UAE (Free-Trade Hub)',
+            route: [{ name: 'San Jose, US', risk: 'safe' }, { name: 'Dubai Jebel Ali FZ', risk: 'hub' }],
+            enduse: 'Agricultural crop irrigation heat-mapping',
+            payment: 'Cash-in-advance via unrelated third-party broker in Cyprus',
+            memo: null, suspectFields: ['consignee', 'enduse', 'payment', 'route'],
+            intel: {
+              entity: 'SHELL LINK — Beneficial ownership links Al-Noor General Trading to Crescent Horizon UAV Group (Entity List!).',
+              enduse: 'EMPTY FRONT — P.O. box inside a freight warehouse; zero agricultural clients.',
+              interagency: 'DENY & SEIZE — Confirmed UAV thermal sensor procurement ring in Dubai.'
+            },
+            best: ['deny'], acceptable: ['hold'], category: 'illicit',
+            falloutGood: 'Customs seized the thermal arrays bound for Al-Noor, dismantling a Dubai front for Crescent Horizon UAVs.',
+            falloutBad: 'PROLIFERATION ALERT: Thermal sensors cleared for a Dubai general trader were recovered from sanctioned combat drones.',
+            explanation: 'General trading firm + Dubai hub + implausible "crop mapping" claim for 6A003 military sensors + third-party wire = DENY & SEIZE.'
+          }
+        ]
+      },
+      {
+        num: 2,
+        title: 'SHIFT 2: TRANSSHIPMENT & SHELL NETWORKS',
+        rule: 'Scrutinize Free-Trade Hubs (Almaty, Dubai, Singapore, Istanbul) for shell fronts, inflated pricing, and EAR99 misclassification—without blocking lawful hub trade.',
+        intelGrant: 4,
+        cases: [
+          {
+            id: 'CASE-201', type: 'SEMICONDUCTOR ALERT', value: '$3.6M',
+            item: 'High-Density AI Accelerator GPUs (120 units)',
+            specs: 'Datacenter compute accelerators exceeding 4800 TPP threshold.',
+            eccn: '3A090', exporter: 'Sierra Semiconductor', exporterLoc: 'Phoenix, AZ, USA',
+            consignee: 'Steppe Logistics & Trade LLP', consigneeLoc: 'Almaty, Kazakhstan (Transit Hub)',
+            route: [{ name: 'Phoenix, US', risk: 'safe' }, { name: 'Frankfurt, DE', risk: 'ally' }, { name: 'Almaty, KZ', risk: 'hub' }],
+            enduse: 'Local retail e-commerce analytics cluster',
+            payment: 'Wire paid at 45% ABOVE market price; urgent air charter requested',
+            memo: null, suspectFields: ['consignee', 'payment', 'route'],
+            intel: {
+              entity: 'SHELL COMPANY — Incorporated 3 weeks ago with 1 listed employee.',
+              enduse: 'DIVERSION — Residential suite; onward overland trucking manifest toward restricted border.',
+              interagency: 'DENY — High-confidence smuggling channel for restricted military AI compute.'
+            },
+            best: ['deny'], acceptable: ['hold'], category: 'illicit',
+            falloutGood: 'Blocking Steppe Logistics halted a textbook transshipment ring moving 3A090 AI chips across Central Asia.',
+            falloutBad: 'LEAK: 120 U.S. AI accelerators routed through a 3-week-old Kazakh shell firm vanished across the border.',
+            explanation: '45% price premium, logistics front company, and 3A090 AI chips routed through Almaty are classic diversion indicators. DENY & SEIZE.'
+          },
+          {
+            id: 'CASE-202', type: 'HUB COMPLIANCE CHECK', value: '$310,000',
+            item: 'Automated PCR Thermal Cyclers (15 units)',
+            specs: 'Standard benchtop clinical DNA amplification instruments, non-controlled.',
+            eccn: 'EAR99', exporter: 'BioLab Instruments LLC', exporterLoc: 'Syracuse, NY, USA',
+            consignee: 'SingaGen Diagnostics Pte Ltd', consigneeLoc: 'Singapore (Major Trade Hub)',
+            route: [{ name: 'Syracuse, NY', risk: 'safe' }, { name: 'Los Angeles, US', risk: 'safe' }, { name: 'Singapore', risk: 'hub' }],
+            enduse: 'Clinical infectious-disease hospital testing panels',
+            payment: 'Net-30 corporate invoice, standard pricing, 5-year repeat customer',
+            memo: null, suspectFields: [],
+            intel: {
+              entity: 'CLEAN — Accredited Singapore biotech diagnostics firm with transparent ownership.',
+              enduse: 'VERIFIED — Active clinical lab serving 12 public hospitals.',
+              interagency: 'CLEAR — No proliferation risk; legitimate biomedical trade.'
+            },
+            best: ['approve'], acceptable: ['condition'], category: 'legit',
+            falloutGood: 'BioLab Instruments fulfilled its Singapore hospital order smoothly, keeping U.S. biotech exports competitive.',
+            falloutBad: 'False-positive detention of routine EAR99 lab gear in Singapore angered U.S. exporters and wasted Bureau capacity.',
+            explanation: 'Avoid heuristic traps! Routing through a hub like Singapore is NOT enough to block EAR99 gear to an established clinical lab: APPROVE.'
+          },
+          {
+            id: 'CASE-203', type: 'SELF-CLASSIFICATION AUDIT', value: '$1.4M',
+            item: 'Autonomous Long-Range "Agri-Survey" Drone Kits (25 units)',
+            specs: '12-hour flight endurance, autonomous GPS-denied waypoint nav, 15kg payload bay.',
+            eccn: 'EAR99 (Self-Classified)', exporter: 'Great Lakes Robotics', exporterLoc: 'Detroit, MI, USA',
+            consignee: 'Bosphorus Tech Import Co.', consigneeLoc: 'Istanbul, Turkey (Transit Hub)',
+            route: [{ name: 'Detroit, US', risk: 'safe' }, { name: 'Istanbul, TR', risk: 'hub' }],
+            enduse: 'Commercial vineyard mapping',
+            payment: 'Split wire transfers from two unverified LLCs',
+            memo: null, suspectFields: ['eccn', 'commodity', 'payment'],
+            intel: {
+              entity: 'CAUTION — Prior customs warnings for re-exporting dual-use electronics.',
+              enduse: 'UNVERIFIED — Consignee could not name a single vineyard client.',
+              interagency: 'MISCLASSIFIED — 12hr endurance & 15kg payload trigger ECCN 9A012 (Controlled UAVs).'
+            },
+            best: ['hold', 'deny'], acceptable: [], category: 'illicit',
+            falloutGood: 'Interdicting the misclassified UAV kits exposed illegal EAR99 self-classification and prevented illicit re-export.',
+            falloutBad: 'ENFORCEMENT FAILURE: 25 long-endurance UAVs misclassified as "farm drones" were diverted to a conflict zone.',
+            explanation: 'Check the ECCN Guide! UAVs with >1hr endurance & >5kg payload are 9A012, NOT EAR99. Spot the misclassification: HOLD or DENY & SEIZE.'
+          },
+          {
+            id: 'CASE-204', type: 'ACADEMIC DUAL-USE', value: '$640,000',
+            item: 'Tunable Femtosecond Research Laser System',
+            specs: 'Ultrafast pulsed laser for spectroscopy; dual-use isotope separation potential if modified.',
+            eccn: '6A005', exporter: 'Quantum Optics Inc.', exporterLoc: 'Boulder, CO, USA',
+            consignee: 'Balkan Metrology Institute', consigneeLoc: 'Belgrade, Serbia',
+            route: [{ name: 'Boulder, US', risk: 'safe' }, { name: 'Vienna, AT', risk: 'ally' }, { name: 'Belgrade, RS', risk: 'neutral' }],
+            enduse: 'University physics department open-source optical spectroscopy',
+            payment: 'EU Horizon scientific research grant wire',
+            memo: null, suspectFields: ['eccn', 'commodity'],
+            intel: {
+              entity: 'CLEAN — Accredited national metrology lab; no Entity List links.',
+              enduse: 'MIXED — Genuine lab, but hosts rotating visiting fellows from restricted jurisdictions.',
+              interagency: 'CONDITION ADVISED — Allow academic science only with strict lab access-control provisos.'
+            },
+            best: ['condition'], acceptable: ['hold'], category: 'conditional',
+            falloutGood: 'Conditional approval with lab access controls protected dual-use laser tech while supporting legitimate European science.',
+            falloutBad: 'Blunt handling of the Belgrade laser request either left an access vulnerability or sparked an academic boycott.',
+            explanation: 'Classic gray-area trade-off: genuine EU-funded lab, but visiting-fellow diversion risk calls for CONDITION (access-control provisos).'
+          }
+        ]
+      },
+      {
+        num: 3,
+        title: 'SHIFT 3: POLITICAL PRESSURE & DEEMED EXPORTS',
+        rule: 'Resist regulatory capture in Stakeholder Memos and enforce "Deemed Exports" (foreign national access to controlled blueprints inside the U.S.).',
+        intelGrant: 4,
+        cases: [
+          {
+            id: 'CASE-301', type: 'POLITICAL PRIORITY', value: '$8.9M',
+            item: 'Advanced Plasma Etching Lithography Subsystems',
+            specs: 'Sub-7nm wafer etching chambers with precision RF plasma controllers.',
+            eccn: '3B001', exporter: 'Titan Foundry Systems', exporterLoc: 'San Jose, CA, USA',
+            consignee: 'Meridian Chip Assembly Ltd.', consigneeLoc: 'Hong Kong (SAR)',
+            route: [{ name: 'San Jose, US', risk: 'safe' }, { name: 'Hong Kong', risk: 'hub' }],
+            enduse: 'Legacy 28nm automotive microcontroller packaging',
+            payment: 'Standard corporate wire, high-priority rush request',
+            memo: {
+              sender: 'URGENT FAX — CHAIR, HOUSE TRADE SUBCOMMITTEE',
+              text: '"Titan Foundry employs 4,200 constituents in my district. Blocking this $8.9M sale will cost American jobs. Expecting swift approval before Friday."'
+            },
+            suspectFields: ['consignee', 'enduse', 'route'],
+            intel: {
+              entity: 'ENTITY LIST SUBSIDIARY — Meridian Chip Assembly is 80% owned by RedStar Wafer Corp (Entity List!).',
+              enduse: 'MISMATCH — Sub-7nm etching chambers are absurd overkill for legacy 28nm packaging.',
+              interagency: 'STRONG DENY — NSC confirms RedStar uses Hong Kong subsidiaries to evade chip controls.'
+            },
+            best: ['deny'], acceptable: ['hold'], category: 'illicit',
+            politicalCost: { diplomacy: -7, trade: -4 },
+            falloutGood: 'Despite furious calls from Capitol Hill, blocking Meridian exposed a RedStar Wafer front and won Inspector General praise.',
+            falloutBad: 'SCANDAL: Bowing to congressional pressure, the Bureau cleared sub-7nm etching tools straight to Entity-Listed RedStar Wafer.',
+            explanation: 'Regulatory capture test! Meridian is listed as a RedStar Wafer subsidiary in your Entity List. Denying costs political capital (-DIP) but prevents a major leak.'
+          },
+          {
+            id: 'CASE-302', type: 'DEEMED EXPORT FILING', value: 'Intangible Tech',
+            item: 'Cloud CAD Repository: Single-Crystal Jet Turbine Blueprints',
+            specs: 'Full finite-element thermal stress models & manufacturing source files.',
+            eccn: '9E003', exporter: 'ClearSky Avionics Corp', exporterLoc: 'Seattle, WA, USA',
+            consignee: 'Remote Contractor (National of Group E Embargoed State)', consigneeLoc: 'Accessing U.S. Cloud Server',
+            route: [{ name: 'Seattle Cloud', risk: 'safe' }, { name: 'Foreign National Access (Deemed Export)', risk: 'danger' }],
+            enduse: 'Software optimization of turbine cooling geometry',
+            payment: 'Internal contractor payroll (no physical shipment)',
+            memo: {
+              sender: 'NOTE — CLEARSKY CORPORATE COUNSEL',
+              text: '"No physical goods are leaving U.S. soil—this is purely digital collaboration with a brilliant engineer. Surely export controls do not apply?"'
+            },
+            suspectFields: ['consignee', 'route', 'eccn'],
+            intel: {
+              entity: 'DEEMED EXPORT RULE — Releasing controlled 9E003 tech to a foreign national is legally an export to their home country.',
+              enduse: 'HIGH RISK — Contractor holds citizenship of an embargoed Country Group E state.',
+              interagency: 'DENY — DoD strictly prohibits unauthorized foreign access to hot-section jet turbine blueprints.'
+            },
+            best: ['deny'], acceptable: ['hold'], category: 'illicit',
+            falloutGood: 'Enforcing the Deemed Export rule kept controlled 9E003 jet turbine blueprints secure from unauthorized foreign transfer.',
+            falloutBad: 'BREACH: Controlled jet engine blueprints accessed by a Group E contractor surfaced in a rival defense program.',
+            explanation: 'Export controls govern intangible technology! Granting a Group E foreign national access to 9E003 blueprints is a prohibited Deemed Export: DENY & SEIZE.'
+          },
+          {
+            id: 'CASE-303', type: 'INTERAGENCY DISPUTE', value: '$1.1M',
+            item: 'Encrypted Pacemaker Telemetry Controllers (2,000 units)',
+            specs: 'AES-256 encrypted wireless patient monitors, mass-market medical exemption.',
+            eccn: '5A002 (Medical Exempt)', exporter: 'Heartland Medical Devices', exporterLoc: 'Minneapolis, MN, USA',
+            consignee: 'Osaka Precision Health Corp', consigneeLoc: 'Osaka, Japan (Group A Ally)',
+            route: [{ name: 'Minneapolis, US', risk: 'safe' }, { name: 'Osaka, JP', risk: 'ally' }],
+            enduse: 'Cardiac patient remote hospital telemetry',
+            payment: 'Standard institutional purchase order',
+            memo: {
+              sender: 'INTERAGENCY CABLE — DOD CYBER LIAISON',
+              text: '"Our division is pushing a blanket crackdown on all 5A002 encryption exports this week. Recommend holding or denying everything with encryption."'
+            },
+            suspectFields: [],
+            intel: {
+              entity: 'CLEAN — Major Japanese medical supplier.',
+              enduse: 'VERIFIED — Standard cardiac patient devices; encryption protects patient privacy.',
+              interagency: 'LEGAL OVERRIDE — Mass-market medical encryption to Tier-1 ally Japan is statutorily exempt.'
+            },
+            best: ['approve'], acceptable: ['condition'], category: 'legit',
+            falloutGood: 'Resisting DoD’s overly broad blanket hold preserved Japanese cardiac supply chains and upheld statutory exemptions.',
+            falloutBad: 'Bureaucratic overreach: blocking exempt cardiac devices to Japan triggered a formal diplomatic protest from Tokyo.',
+            explanation: 'Not every security memo is right! Interagency conflict can push beyond statutory rules. Exempt medical 5A002 to Japan = APPROVE.'
+          },
+          {
+            id: 'CASE-304', type: 'BIOTECH DUAL-USE', value: '$780,000',
+            item: 'Automated Benchtop Gene Synthesis Sequencer',
+            specs: 'High-throughput oligonucleotide synthesizer capable of assembling custom viral genomes.',
+            eccn: '2B352', exporter: 'GenSynth Reagents Inc.', exporterLoc: 'San Diego, CA, USA',
+            consignee: 'Vanguard Agro-Research Center', consigneeLoc: 'Bangkok, Thailand',
+            route: [{ name: 'San Diego, US', risk: 'safe' }, { name: 'Bangkok, TH', risk: 'neutral' }],
+            enduse: 'Rice crop blight genetic resistance study',
+            payment: 'Co-signed by Thai Agriculture Ministry, but consignee website is 1 month old',
+            memo: null, suspectFields: ['payment', 'eccn'],
+            intel: {
+              entity: 'INCOMPLETE — No prior import history, though ministry endorsement appears genuine.',
+              enduse: 'UNVERIFIED LAB — Building is still under construction; bio-safety level (BSL) cannot yet be confirmed.',
+              interagency: 'HOLD ADVISED — Do not deny outright (partner ministry), but HOLD until bio-safety audit completes.'
+            },
+            best: ['hold'], acceptable: ['condition'], category: 'conditional',
+            falloutGood: 'A calibrated HOLD let Customs and Thai officials verify bio-safety standards before releasing sensitive 2B352 gene gear.',
+            falloutBad: 'Rushing a binary Approve or Deny on an unverified 2B352 lab either risked bio-security or insulted a partner ministry.',
+            explanation: 'When sensitive 2B352 biotech gear has legitimate government backing but an unverified facility, HOLD / AUDIT is the right calibrated tool.'
+          }
+        ]
+      },
+      {
+        num: 4,
+        title: 'SHIFT 4: CRISIS SURGE — EMERGENCY LIST UPDATE',
+        rule: 'FLASHPOINT: "Aurora Maritime Holdings" & "NovaTek Components" were just added to your Entity List! Balance crisis interdiction with allied & humanitarian rules.',
+        intelGrant: 3,
+        cases: [
+          {
+            id: 'CASE-401', type: 'FLASHPOINT PRIORITY', value: '$4.2M',
+            item: 'Marine Gas Turbine Digital Control Modules',
+            specs: 'Propulsion ECU modules rated for 25MW naval/commercial vessels.',
+            eccn: '9A002', exporter: 'Atlantic Marine Propulsion', exporterLoc: 'Norfolk, VA, USA',
+            consignee: 'Aurora Maritime Holdings', consigneeLoc: 'Limassol, Cyprus (EU Member)',
+            route: [{ name: 'Norfolk, US', risk: 'safe' }, { name: 'Rotterdam, NL', risk: 'ally' }, { name: 'Limassol, CY', risk: 'neutral' }],
+            enduse: 'Commercial LNG carrier propulsion overhaul',
+            payment: 'Verified EU bank wire, urgent dry-dock deadline',
+            memo: null, suspectFields: ['consignee'],
+            intel: {
+              entity: 'EMERGENCY LIST HIT — Aurora Maritime Holdings was added to the Entity List THIS MORNING as a naval proxy!',
+              enduse: 'COVER STORY — Listed commercial LNG carrier was scrapped 2 years ago.',
+              interagency: 'IMMEDIATE DENY — Joint Treasury & Commerce crisis enforcement target.'
+            },
+            best: ['deny'], acceptable: ['hold'], category: 'illicit',
+            falloutGood: 'Catching the brand-new emergency Entity List update stopped naval turbine controllers from reaching a sanctioned fleet.',
+            falloutBad: 'CRISIS FAILURE: Relying on stale mental lists, the desk cleared 9A002 marine turbines to newly sanctioned Aurora Maritime.',
+            explanation: 'Dynamic policy implementation! Aurora Maritime Holdings was added to your Entity List at the start of Shift 4. Always re-check updated lists: DENY & SEIZE.'
+          },
+          {
+            id: 'CASE-402', type: 'HUMANITARIAN WAIVER', value: '$290,000',
+            item: 'Portable Satellite Emergency Comms & Trauma Monitors',
+            specs: 'Low-bandwidth disaster relief sat-phones (5A991) + EAR99 field medical monitors.',
+            eccn: '5A991 / EAR99', exporter: 'MedAid Global Relief', exporterLoc: 'Chicago, IL, USA',
+            consignee: 'Crescent Relief Field Clinic', consigneeLoc: 'Country Group D (Earthquake Zone)',
+            route: [{ name: 'Chicago, US', risk: 'safe' }, { name: 'Amman, JO', risk: 'neutral' }, { name: 'Quake Corridor', risk: 'danger' }],
+            enduse: 'Emergency earthquake search-and-rescue hospital coordination',
+            payment: 'UN OCHA humanitarian grant',
+            memo: {
+              sender: 'PRIORITY CABLE — STATE DEPT HUMANITARIAN AFFAIRS',
+              text: '"Major earthquake hit 18 hours ago. Allied NGOs are watching closely. Humanitarian exception applies if you attach strict serial-number tracking."'
+            },
+            suspectFields: ['route'],
+            intel: {
+              entity: 'VERIFIED NGO — UN-vetted humanitarian partner with clean audit history.',
+              enduse: 'URGENT NEED — Field hospitals lack basic communications after telecom collapse.',
+              interagency: 'CONDITION ADVISED — Approve under Humanitarian Exception with serial-number proviso.'
+            },
+            best: ['condition'], acceptable: ['approve'], category: 'conditional',
+            falloutGood: 'Approving humanitarian comms with serial-number provisos saved lives in the quake zone while upholding accountability.',
+            falloutBad: 'Blocking disaster-relief medical and telecom aid sparked international diplomatic backlash.',
+            explanation: 'Export controls balance security with humanitarian exceptions. CONDITION (serial-number tracking proviso) solves the dilemma.'
+          },
+          {
+            id: 'CASE-403', type: 'CRITICAL INTERCEPT', value: '$1.95M',
+            item: 'ABEC-9 Ceramic Precision Gyroscopic Bearings (1,500 units)',
+            specs: 'Ultra-low-friction miniature bearings meeting inertial missile guidance tolerances.',
+            eccn: '7A002', exporter: 'Vortex Precision Bearings', exporterLoc: 'Cleveland, OH, USA',
+            consignee: 'Caspian Industrial Supply', consigneeLoc: 'Baku, Azerbaijan (Transit Hub)',
+            route: [{ name: 'Cleveland, US', risk: 'safe' }, { name: 'Istanbul, TR', risk: 'hub' }, { name: 'Baku, AZ', risk: 'hub' }],
+            enduse: 'Industrial wind turbine rotor maintenance',
+            payment: '300% above market price; paid via crypto-linked clearing broker',
+            memo: null, suspectFields: ['enduse', 'payment', 'route', 'eccn'],
+            intel: {
+              entity: 'EMERGENCY LINK — Crypto clearing broker is an alias for NovaTek Components (Emergency Entity List!).',
+              enduse: 'ABSURD MISMATCH — Miniature ABEC-9 gyro bearings cannot be used in giant wind turbines.',
+              interagency: 'CRITICAL SEIZURE — Top-priority missile guidance interdiction target.'
+            },
+            best: ['deny'], acceptable: [], category: 'illicit',
+            falloutGood: 'Seizing the ABEC-9 bearings dismantled a multi-hop NovaTek missile-guidance smuggling chain across Istanbul and Baku.',
+            falloutBad: 'CATASTROPHIC LEAK: U.S.-made 7A002 gyroscopic bearings cleared through Baku were recovered inside precision-guided missiles.',
+            explanation: '7A002 missile bearings + absurd wind-turbine cover + 300% price markup + crypto broker tied to NovaTek = DENY & SEIZE.'
+          },
+          {
+            id: 'CASE-404', type: 'ALLIED DEFENSE', value: '$5.4M',
+            item: 'Gen-3 Night-Vision Image Intensifier Tubes (300 units)',
+            specs: 'High-FOM military optical intensifiers for helicopter pilot goggles.',
+            eccn: '6A002', exporter: 'Aegis Defense Optics', exporterLoc: 'Tucson, AZ, USA',
+            consignee: 'Nordic Air Systems AB', consigneeLoc: 'Stockholm, Sweden (NATO Tier-1 Ally)',
+            route: [{ name: 'Tucson, US', risk: 'safe' }, { name: 'Stockholm, SE', risk: 'ally' }],
+            enduse: 'Joint NATO Arctic search-and-rescue patrol aircraft',
+            payment: 'Swedish Ministry of Defense official procurement wire',
+            memo: {
+              sender: 'NATO LIAISON — EUROPEAN COMMAND',
+              text: '"Joint Arctic patrol readiness depends on this delivery. Full NATO End-User Certificate is verified and on file."'
+            },
+            suspectFields: [],
+            intel: {
+              entity: 'VERIFIED ALLY — Official NATO defense prime contractor.',
+              enduse: 'VERIFIED — Joint NATO program with strict Swedish defense custody.',
+              interagency: 'APPROVE — State & DoD strongly endorse rapid allied defense interoperability.'
+            },
+            best: ['approve', 'condition'], acceptable: [], category: 'legit',
+            falloutGood: 'Rapid approval of night-vision optics strengthened NATO Arctic deterrence and allied trust in U.S. defense trade.',
+            falloutBad: 'Delaying or blocking verified NATO defense co-production hurt alliance readiness during an active crisis.',
+            explanation: 'Export controls also enable trusted allied defense interoperability. Verified NATO prime with EUC = APPROVE (or CONDITION).'
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // GAME STATE
+    // =========================================================================
+    const state = {
+      mode: 'standard',
+      shiftIndex: 0,
+      caseIndex: 0,
+      meters: { security: 65, trade: 65, capacity: 65, diplomacy: 65 },
+      intel: 4,
+      intelSpentTotal: 0,
+      overtimeUsedThisShift: false,
+      streak: 0,
+      maxStreak: 0,
+      score: 0,
+      xp: 0,
+      rankIndex: 0,
+      timerSeconds: 180,
+      timerInterval: null,
+      paused: false,
+      locked: false,
+      revealedIntel: { entity: false, enduse: false, interagency: false },
+      fieldChecksUsed: 0,
+      flaggedThisCase: false,
+      sharpEyeCount: 0,
+      proportionalCount: 0,
+      badges: new Set(),
+      redPhoneDecisions: [],
+      redPhoneShownForShift: new Set(),
+      history: [],
+      shiftHistory: [],
+      terminatedReason: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const screens = {
+      start: $('screen-start'),
+      game: $('screen-game'),
+      shiftSummary: $('screen-shift-summary'),
+      debrief: $('screen-debrief')
+    };
+
+    // =========================================================================
+    // HELPERS, REWARDS & FLOATING DELTAS
+    // =========================================================================
+    function clamp(v, min = 0, max = 100) { return Math.max(min, Math.min(max, v)); }
+
+    function formatTime(sec) {
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
+    function showScreen(name) {
+      Object.entries(screens).forEach(([k, el]) => el.classList.toggle('hidden', k !== name));
+      $('hud-bar').classList.toggle('hidden', name !== 'game');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function showToast(message, tone = 'info') {
+      const colors = {
+        good: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-100',
+        warn: 'bg-amber-950/95 border-amber-500/60 text-amber-100',
+        bad: 'bg-rose-950/95 border-rose-500/60 text-rose-100',
+        rank: 'bg-indigo-950/95 border-indigo-400 text-indigo-100',
+        info: 'bg-slate-900/95 border-slate-600 text-slate-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl transition-all duration-300 ${colors[tone] || colors.info}`;
+      el.textContent = message;
+      $('toast-container').appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function spawnFloatingDelta(meterKey, val) {
+      if (!val) return;
+      const host = $(`delta-${meterKey}`);
+      if (!host) return;
+      const span = document.createElement('span');
+      const positive = val > 0;
+      span.className = `delta-float inline-block font-mono-tech text-[11px] font-extrabold px-1.5 py-0.5 rounded shadow ${positive ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500 text-white'}`;
+      span.textContent = `${positive ? '+' : ''}${val}`;
+      host.appendChild(span);
+      setTimeout(() => span.remove(), 1250);
+    }
+
+    function awardXp(amount) {
+      state.xp += amount;
+      let nextIdx = state.rankIndex;
+      while (nextIdx + 1 < RANKS.length && state.xp >= RANKS[nextIdx + 1].minXp) {
+        nextIdx += 1;
+        const r = RANKS[nextIdx];
+        if (r.perk) r.perk.apply(state);
+        SoundFX.levelUp();
+        showToast(`PROMOTED: ${r.title}! (${r.perk ? r.perk.label : ''})`, 'rank');
+      }
+      state.rankIndex = nextIdx;
+    }
+
+    function unlockBadge(id) {
+      if (state.badges.has(id)) return;
+      state.badges.add(id);
+      const b = BADGE_DEFS.find((x) => x.id === id);
+      if (b) {
+        SoundFX.flagHit();
+        showToast(`Medal Unlocked: ${b.name}`, 'rank');
+      }
+      renderLiveBadges();
+    }
+
+    // =========================================================================
+    // HUD & BINDER RENDERING
+    // =========================================================================
+    function updateHUD() {
+      const shift = SHIFTS[state.shiftIndex];
+      const rank = RANKS[state.rankIndex];
+      const nextRank = RANKS[state.rankIndex + 1];
+
+      $('hud-shift-badge').textContent = `SHIFT ${shift.num}/${SHIFTS.length}`;
+      $('hud-rank-badge').textContent = rank.title.toUpperCase();
+      $('hud-case-counter').textContent = `DOSSIER ${state.caseIndex + 1} OF ${shift.cases.length}`;
+      $('hud-intel').textContent = state.intel;
+      $('dossier-intel-count').textContent = `${state.intel} ⚡`;
+
+      const xpPct = nextRank
+        ? Math.min(100, Math.round(((state.xp - rank.minXp) / (nextRank.minXp - rank.minXp)) * 100))
+        : 100;
+      $('hud-xp-bar').style.width = `${xpPct}%`;
+      $('hud-xp-text').textContent = `${state.xp} XP`;
+
+      const mult = Math.min(4, 1 + Math.floor(state.streak / 2));
+      $('hud-streak').textContent = `x${mult}`;
+      $('hud-streak-box').className = mult >= 2
+        ? 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-orange-500/20 border border-orange-500/50 text-orange-300 font-mono-tech text-xs font-bold'
+        : 'flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 font-mono-tech text-xs font-bold';
+
+      let anyCritical = false;
+      ['security', 'trade', 'capacity', 'diplomacy'].forEach((k) => {
+        const v = Math.round(state.meters[k]);
+        $(`val-${k}`).textContent = v;
+        $(`bar-${k}`).style.width = `${v}%`;
+        const wrap = $(`meter-wrap-${k}`);
+        if (v <= 20) {
+          anyCritical = true;
+          wrap.classList.add('border-rose-500', 'meter-critical');
+        } else {
+          wrap.classList.remove('border-rose-500', 'meter-critical');
+        }
+      });
+
+      const lowTime = state.mode !== 'classroom' && state.timerSeconds <= 25;
+      if (state.mode === 'classroom') {
+        $('hud-timer').textContent = 'UNTIMED';
+        $('hud-timer-box').className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-emerald-300 font-mono-tech text-xs font-bold';
+      } else {
+        $('hud-timer').textContent = formatTime(state.timerSeconds);
+        $('hud-timer-box').className = lowTime
+          ? 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-950 border border-rose-500 text-rose-200 font-mono-tech text-xs font-bold animate-pulse'
+          : 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-mono-tech text-xs font-bold';
+      }
+
+      // Crisis edge vignette
+      $('tension-vignette').style.opacity = (anyCritical || lowTime) ? '1' : '0';
+
+      $('btn-intel-entity').disabled = state.locked || state.revealedIntel.entity || state.intel < 1;
+      $('btn-intel-enduse').disabled = state.locked || state.revealedIntel.enduse || state.intel < 1;
+      $('btn-intel-interagency').disabled = state.locked || state.revealedIntel.interagency || state.intel < 2;
+      $('btn-overtime-intel').disabled = state.locked || state.overtimeUsedThisShift || state.meters.capacity <= 15;
+    }
+
+    function renderEntityList(query = '') {
+      const currentShiftNum = SHIFTS[state.shiftIndex].num;
+      const q = query.trim().toLowerCase();
+      const visible = BASE_ENTITY_LIST.filter((e) => e.addedShift <= currentShiftNum).filter((e) => {
+        if (!q) return true;
+        return (
+          e.name.toLowerCase().includes(q) ||
+          e.region.toLowerCase().includes(q) ||
+          e.reason.toLowerCase().includes(q) ||
+          e.aliases.some((a) => a.toLowerCase().includes(q))
+        );
+      });
+
+      const container = $('entity-list-container');
+      if (visible.length === 0) {
+        container.innerHTML = `<div class="p-3 rounded-lg bg-slate-950 border border-slate-800 text-slate-400 text-center">No matching entities found.</div>`;
+        return;
+      }
+
+      container.innerHTML = visible.map((e) => {
+        const isNew = e.addedShift === 4 && currentShiftNum === 4;
+        return `
+          <div class="p-3 rounded-xl bg-slate-950 border ${isNew ? 'border-rose-500/60 bg-rose-950/20' : 'border-slate-800'} space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-bold text-slate-100">${e.name}</div>
+              ${isNew ? '<span class="font-mono-tech text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500 text-white shrink-0">NEW</span>' : ''}
+            </div>
+            <div class="text-[11px] font-mono-tech text-amber-300/90">${e.region}</div>
+            <div class="text-[11px] text-slate-400">${e.reason}</div>
+            <div class="text-[10px] font-mono-tech text-slate-500 pt-0.5">Aliases: <span class="text-slate-300">${e.aliases.join(', ')}</span></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderEccnGuide() {
+      const badgeMap = {
+        emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+      };
+      $('eccn-list-container').innerHTML = ECCN_GUIDE.map((item) => `
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono-tech font-bold text-slate-100">${item.code}</span>
+            <span class="font-mono-tech text-[10px] font-bold px-2 py-0.5 rounded border ${badgeMap[item.color]}">${item.risk}</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">${item.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderLiveBadges() {
+      $('live-badges-container').innerHTML = BADGE_DEFS.map((b) => {
+        const earned = state.badges.has(b.id);
+        return `
+          <div class="p-2.5 rounded-xl border flex items-start gap-2.5 ${earned ? 'bg-indigo-950/50 border-indigo-400/60 text-indigo-100' : 'bg-slate-950 border-slate-800/80 text-slate-500'}">
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${earned ? 'bg-indigo-500/20 text-indigo-300' : 'bg-slate-900 text-slate-600'}">
+              <i data-lucide="${b.icon}" class="w-3.5 h-3.5"></i>
+            </div>
+            <div>
+              <div class="font-bold text-xs ${earned ? 'text-white' : 'text-slate-400'}">${b.name} ${earned ? '✓' : ''}</div>
+              <div class="text-[11px] leading-snug mt-0.5">${b.desc}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderDirectivesHistory() {
+      const currentShiftNum = SHIFTS[state.shiftIndex].num;
+      $('directives-history').innerHTML = SHIFTS.slice(0, currentShiftNum).reverse().map((s) => `
+        <div class="p-3 rounded-xl bg-slate-950 border ${s.num === currentShiftNum ? 'border-amber-500/50' : 'border-slate-800'}">
+          <div class="font-mono-tech text-[11px] font-bold text-amber-400">${s.title}</div>
+          <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">${s.rule}</p>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // ACTIVE DOSSIER & FIELD DISCREPANCY SPOTTING
+    // =========================================================================
+    function renderCurrentCase() {
+      const shift = SHIFTS[state.shiftIndex];
+      const c = shift.cases[state.caseIndex];
+      const remaining = shift.cases.length - state.caseIndex;
+
+      state.revealedIntel = { entity: false, enduse: false, interagency: false };
+      state.fieldChecksUsed = 0;
+      state.flaggedThisCase = false;
+      state.locked = false;
+
+      $('banner-shift-pill').textContent = `SHIFT ${shift.num}`;
+      $('banner-shift-rule').textContent = shift.rule;
+      $('binder-update-badge').classList.toggle('hidden', shift.num !== 4);
+
+      const strip = $('form-top-strip');
+      strip.className = shift.num === 4
+        ? 'bg-rose-950 text-rose-100 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b-2 border-rose-500'
+        : 'bg-stone-900 text-stone-100 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b-2 border-amber-500';
+
+      const card = $('dossier-card');
+      card.classList.remove('case-enter', 'shake-impact', 'folder-stack-1', 'folder-stack-2');
+      if (remaining >= 3) card.classList.add('folder-stack-1');
+      else if (remaining === 2) card.classList.add('folder-stack-2');
+      void card.offsetWidth;
+      card.classList.add('case-enter');
+
+      // Reset inspectable cells
+      document.querySelectorAll('.form-cell.inspectable').forEach((cell) => {
+        cell.classList.remove('flagged-hit', 'flagged-clean');
+        const st = cell.querySelector('.field-status');
+        if (st) { st.classList.add('hidden'); st.textContent = ''; }
+      });
+
+      $('stamp-display').classList.add('hidden');
+      $('case-id').textContent = c.id;
+      $('case-type-badge').textContent = c.type;
+      $('case-value').textContent = c.value;
+      $('case-item').textContent = c.item;
+      $('case-specs').textContent = c.specs;
+      $('case-eccn').textContent = c.eccn;
+      $('case-exporter').textContent = c.exporter;
+      $('case-exporter-loc').textContent = c.exporterLoc;
+      $('case-consignee').textContent = c.consignee;
+      $('case-consignee-loc').textContent = c.consigneeLoc;
+      $('case-enduse').textContent = c.enduse;
+      $('case-payment').textContent = c.payment;
+
+      // Color-coded visual corridor strip
+      const riskStyles = {
+        safe: 'bg-white border-stone-300 text-stone-800',
+        ally: 'bg-emerald-50 border-emerald-400 text-emerald-900',
+        neutral: 'bg-stone-100 border-stone-400 text-stone-800',
+        hub: 'bg-amber-100 border-amber-500 text-amber-950',
+        danger: 'bg-rose-100 border-rose-500 text-rose-950'
+      };
+      $('case-route').innerHTML = c.route.map((hop, i) => `
+        <span class="px-2 py-0.5 rounded border ${riskStyles[hop.risk] || riskStyles.neutral}">${hop.name}</span>
+        ${i < c.route.length - 1 ? '<span class="text-stone-400 font-bold">━━▶</span>' : ''}
+      `).join('');
+
+      if (c.memo) {
+        $('case-memo-wrap').classList.remove('hidden');
+        $('case-memo-sender').textContent = c.memo.sender;
+        $('case-memo-text').textContent = c.memo.text;
+      } else {
+        $('case-memo-wrap').classList.add('hidden');
+      }
+
+      $('intel-results').innerHTML = '';
+      renderEntityList($('entity-search').value);
+      renderDirectivesHistory();
+      renderLiveBadges();
+      updateHUD();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function inspectField(cellEl) {
+      if (state.locked || state.paused) return;
+      if (cellEl.classList.contains('flagged-hit') || cellEl.classList.contains('flagged-clean')) return;
+      if (state.fieldChecksUsed >= 2) {
+        showToast('Max 2 manual field checks per dossier.', 'info');
+        return;
+      }
+
+      const field = cellEl.dataset.field;
+      const c = SHIFTS[state.shiftIndex].cases[state.caseIndex];
+      state.fieldChecksUsed += 1;
+      const st = cellEl.querySelector('.field-status');
+
+      if (c.suspectFields.includes(field)) {
+        cellEl.classList.add('flagged-hit');
+        if (st) {
+          st.textContent = 'RED FLAG SPOTTED';
+          st.className = 'field-status text-[10px] font-mono-tech font-bold text-rose-700';
+        }
+        SoundFX.flagHit();
+        if (!state.flaggedThisCase) {
+          state.flaggedThisCase = true;
+          state.sharpEyeCount += 1;
+          state.intel += 1;
+          state.score += 75;
+          awardXp(30);
+          showToast('Sharp Eye! Discrepancy flagged (+1 ⚡ Intel, +30 XP)', 'good');
+          if (state.sharpEyeCount >= 3) unlockBadge('sharp_eye');
+        } else {
+          state.score += 35;
+          awardXp(15);
+          showToast('Additional red flag confirmed (+15 XP)', 'good');
+        }
+      } else {
+        cellEl.classList.add('flagged-clean');
+        if (st) {
+          st.textContent = 'LOOKS CLEAN';
+          st.className = 'field-status text-[10px] font-mono-tech font-bold text-emerald-700';
+        }
+        SoundFX.flagMiss();
+      }
+      updateHUD();
+    }
+
+    // =========================================================================
+    // INTEL & OVERTIME ACTIONS
+    // =========================================================================
+    function useIntel(kind) {
+      if (state.locked || state.paused) return;
+      const cost = kind === 'interagency' ? 2 : 1;
+      if (state.revealedIntel[kind] || state.intel < cost) return;
+
+      const c = SHIFTS[state.shiftIndex].cases[state.caseIndex];
+      state.intel -= cost;
+      state.intelSpentTotal += cost;
+      state.revealedIntel[kind] = true;
+      SoundFX.intel();
+
+      const labels = {
+        entity: { title: 'ENTITY OWNERSHIP SCREEN', color: 'border-amber-500/60 bg-stone-900 text-amber-100' },
+        enduse: { title: 'END-USE SITE CHECK', color: 'border-sky-500/60 bg-stone-900 text-sky-100' },
+        interagency: { title: 'INTERAGENCY INTELLIGENCE BRIEF', color: 'border-violet-500/60 bg-stone-900 text-violet-100' }
+      };
+
+      const card = document.createElement('div');
+      card.className = `p-2.5 rounded-lg border text-xs leading-snug ${labels[kind].color} case-enter`;
+      card.innerHTML = `
+        <div class="font-mono-tech text-[10px] font-bold uppercase tracking-wider opacity-75 mb-0.5">${labels[kind].title}</div>
+        <div class="font-medium">${c.intel[kind]}</div>
+      `;
+      $('intel-results').appendChild(card);
+      updateHUD();
+    }
+
+    function burnCapacityForIntel() {
+      if (state.locked || state.paused || state.overtimeUsedThisShift || state.meters.capacity <= 15) return;
+      state.overtimeUsedThisShift = true;
+      state.meters.capacity = clamp(state.meters.capacity - 10);
+      state.intel += 1;
+      SoundFX.intel();
+      spawnFloatingDelta('capacity', -10);
+      showToast('Staff Overtime Authorized: -10 CAP for +1 ⚡ Intel Token', 'warn');
+      updateHUD();
+    }
+
+    // =========================================================================
+    // DECISION EVALUATION, NUANCED TRADE-OFFS & STAMP FEEDBACK
+    // =========================================================================
+    function evaluateDecision(action) {
+      if (state.locked || state.paused) return;
+      state.locked = true;
+
+      const shift = SHIFTS[state.shiftIndex];
+      const c = shift.cases[state.caseIndex];
+      SoundFX.stamp();
+
+      const stampConfig = {
+        approve: { text: 'APPROVED', cls: 'text-emerald-700 border-emerald-700' },
+        condition: { text: 'CONDITIONAL', cls: 'text-amber-700 border-amber-700' },
+        hold: { text: 'DETAINED', cls: 'text-sky-700 border-sky-700' },
+        deny: { text: 'DENIED & SEIZE', cls: 'text-rose-700 border-rose-700' }
+      };
+      const rot = (-8 - Math.floor(Math.random() * 8)) + 'deg';
+      const badge = $('stamp-badge');
+      badge.style.setProperty('--stamp-rot', rot);
+      badge.textContent = stampConfig[action].text;
+      badge.className = `stamp-overlay px-7 py-3 rounded-md font-mono-tech font-black text-2xl sm:text-4xl shadow-xl bg-white/90 ${stampConfig[action].cls}`;
+      $('stamp-display').classList.remove('hidden');
+
+      if (action === 'deny') {
+        $('dossier-card').classList.add('shake-impact');
+      }
+
+      const isBest = c.best.includes(action);
+      const isAcceptable = c.acceptable.includes(action);
+
+      let quality = 'wrong';
+      let delta = { security: 0, trade: 0, capacity: 0, diplomacy: 0 };
+      let errorType = null;
+
+      if (isBest) {
+        quality = 'optimal';
+        state.streak += 1;
+        state.maxStreak = Math.max(state.maxStreak, state.streak);
+        const mult = Math.min(4, 1 + Math.floor(state.streak / 2));
+        state.score += 100 * mult;
+        awardXp(55 + (mult - 1) * 15);
+
+        if (c.category === 'illicit') {
+          delta = { security: +11, trade: -2, capacity: +3, diplomacy: +3 };
+        } else if (c.category === 'legit') {
+          delta = { security: +2, trade: +10, capacity: +4, diplomacy: +5 };
+        } else {
+          delta = { security: +8, trade: +4, capacity: -2, diplomacy: +6 };
+          state.proportionalCount += 1;
+          if (state.proportionalCount >= 3) unlockBadge('proportional');
+        }
+
+        // Apply realistic political costs even on optimal rulings (e.g., defying Congress on CASE-301)
+        if (c.politicalCost) {
+          Object.entries(c.politicalCost).forEach(([k, v]) => { delta[k] += v; });
+        }
+        if (state.streak >= 3) delta.capacity += 2;
+
+        // Specific achievement triggers
+        if (c.id === 'CASE-301') unlockBadge('ironclad');
+        if (c.id === 'CASE-401') unlockBadge('dynamic');
+        if (c.id === 'CASE-404') {
+          const c303 = state.history.find((h) => h.caseObj.id === 'CASE-303' && h.quality === 'optimal');
+          if (c303) unlockBadge('allied');
+        }
+
+        setTimeout(() => SoundFX.good(state.streak), 150);
+      } else if (isAcceptable) {
+        quality = 'acceptable';
+        state.score += 55;
+        awardXp(25);
+        delta = { security: +2, trade: -3, capacity: -4, diplomacy: +1 };
+        setTimeout(() => SoundFX.click(), 150);
+      } else {
+        quality = 'wrong';
+        state.streak = 0;
+        if (c.category === 'illicit' && (action === 'approve' || action === 'condition')) {
+          errorType = 'type2';
+          delta = { security: -22, trade: +4, capacity: -5, diplomacy: -8 };
+        } else if (c.category === 'legit' && (action === 'deny' || action === 'hold')) {
+          errorType = 'type1';
+          delta = { security: +1, trade: -20, capacity: -8, diplomacy: -12 };
+        } else if (action === 'deny') {
+          errorType = 'type1';
+          delta = { security: +3, trade: -14, capacity: -6, diplomacy: -12 };
+        } else {
+          errorType = 'type2';
+          delta = { security: -15, trade: +3, capacity: -4, diplomacy: -6 };
+        }
+        setTimeout(() => SoundFX.bad(), 150);
+      }
+
+      // Apply & float deltas over top meters
+      Object.keys(delta).forEach((k) => {
+        state.meters[k] = clamp(state.meters[k] + delta[k]);
+        spawnFloatingDelta(k, delta[k]);
+      });
+
+      const entry = {
+        caseObj: c,
+        shiftNum: shift.num,
+        action,
+        quality,
+        errorType,
+        fallout: quality === 'wrong' ? c.falloutBad : c.falloutGood,
+        meterDelta: delta
+      };
+      state.history.push(entry);
+      state.shiftHistory.push(entry);
+      updateHUD();
+
+      setTimeout(() => {
+        const collapse = checkCollapse();
+        if (collapse) {
+          stopTimer();
+          state.terminatedReason = collapse;
+          openDebrief();
+          return;
+        }
+        advanceCaseOrShift();
+      }, 920);
+    }
+
+    function checkCollapse() {
+      if (state.meters.security <= 0) return 'PROLIFERATION CRISIS: National Security collapsed after repeated dual-use leaks.';
+      if (state.meters.trade <= 0) return 'ECONOMIC BACKLASH: Trade & Industry collapsed under excessive export bottlenecks.';
+      if (state.meters.capacity <= 0) return 'BUREAU PARALYSIS: Investigative Capacity hit zero under overwhelming backlogs.';
+      if (state.meters.diplomacy <= 0) return 'DIPLOMATIC RUPTURE: Allied partners withdrew coordination after severe political missteps.';
+      return null;
+    }
+
+    function advanceCaseOrShift() {
+      const shift = SHIFTS[state.shiftIndex];
+      // Trigger mid-shift Red Phone dilemma after Case 2 on Shift 2 & Shift 4
+      if (state.caseIndex === 1 && RED_PHONE_EVENTS[shift.num] && !state.redPhoneShownForShift.has(shift.num)) {
+        state.redPhoneShownForShift.add(shift.num);
+        openRedPhone(RED_PHONE_EVENTS[shift.num]);
+        return;
+      }
+
+      if (state.caseIndex + 1 < shift.cases.length) {
+        state.caseIndex += 1;
+        renderCurrentCase();
+      } else {
+        stopTimer();
+        if (state.shiftIndex + 1 < SHIFTS.length) {
+          openShiftSummary();
+        } else {
+          openDebrief();
+        }
+      }
+    }
+
+    // =========================================================================
+    // RED PHONE MID-SHIFT POLICY DILEMMA
+    // =========================================================================
+    function openRedPhone(ev) {
+      state.paused = true;
+      SoundFX.ring();
+      $('redphone-caller').textContent = ev.caller;
+      $('redphone-title').textContent = ev.title;
+      $('redphone-desc').textContent = ev.desc;
+      $('redphone-options').innerHTML = ev.options.map((opt, idx) => `
+        <button type="button" data-rp-idx="${idx}" class="rp-choice text-left p-4 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 hover:border-amber-400 transition space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sm text-white">${opt.label}</span>
+            <span class="font-mono-tech text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">${opt.tag}</span>
+          </div>
+          <div class="font-mono-tech text-xs text-slate-400">${opt.sub}</div>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.rp-choice').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const chosen = ev.options[Number(btn.dataset.rpIdx)];
+          chosen.effect(state);
+          state.redPhoneDecisions.push(chosen.summary);
+          $('modal-redphone').classList.add('hidden');
+          state.paused = false;
+          SoundFX.click();
+          showToast(`Policy Decision Logged (+XP)`, 'info');
+          updateHUD();
+          const collapse = checkCollapse();
+          if (collapse) {
+            state.terminatedReason = collapse;
+            openDebrief();
+            return;
+          }
+          state.caseIndex += 1;
+          renderCurrentCase();
+        });
+      });
+
+      $('modal-redphone').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // SHIFT TIMER
+    // =========================================================================
+    function getShiftDuration(shiftIdx) {
+      if (state.mode === 'classroom') return 0;
+      if (state.mode === 'crisis') return shiftIdx === 3 ? 90 : 105;
+      return shiftIdx === 3 ? 150 : 180;
+    }
+
+    function startTimer() {
+      stopTimer();
+      if (state.mode === 'classroom') return;
+      state.timerInterval = setInterval(() => {
+        if (state.paused || state.locked) return;
+        state.timerSeconds -= 1;
+        updateHUD();
+        if (state.timerSeconds === 20) {
+          SoundFX.ring();
+          showToast('20 seconds remaining in shift!', 'warn');
+        }
+        if (state.timerSeconds <= 0) {
+          stopTimer();
+          handleShiftTimeout();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function handleShiftTimeout() {
+      const shift = SHIFTS[state.shiftIndex];
+      const remaining = shift.cases.length - state.caseIndex;
+      for (let i = state.caseIndex; i < shift.cases.length; i++) {
+        const c = shift.cases[i];
+        state.meters.trade = clamp(state.meters.trade - 8);
+        state.meters.capacity = clamp(state.meters.capacity - 10);
+        const entry = {
+          caseObj: c,
+          shiftNum: shift.num,
+          action: 'timeout',
+          quality: 'wrong',
+          errorType: c.category === 'illicit' ? 'type2' : 'type1',
+          fallout: `SHIFT BACKLOG: ${c.id} (${c.item}) expired unreviewed on the desk.`,
+          meterDelta: { security: 0, trade: -8, capacity: -10, diplomacy: 0 }
+        };
+        state.history.push(entry);
+        state.shiftHistory.push(entry);
+      }
+      state.streak = 0;
+      SoundFX.bad();
+      showToast(`Shift expired! ${remaining} dossier(s) sent to backlog.`, 'bad');
+
+      const collapse = checkCollapse();
+      if (collapse) {
+        state.terminatedReason = collapse;
+        openDebrief();
+      } else if (state.shiftIndex + 1 < SHIFTS.length) {
+        openShiftSummary();
+      } else {
+        openDebrief();
+      }
+    }
+
+    // =========================================================================
+    // SHIFT SUMMARY / TELETYPE MORNING WIRE
+    // =========================================================================
+    function openShiftSummary() {
+      const currentShift = SHIFTS[state.shiftIndex];
+      const nextShift = SHIFTS[state.shiftIndex + 1];
+
+      $('summary-shift-label').textContent = `WASHINGTON WIRE // 06:00 EST — SHIFT ${currentShift.num} COMPLETE`;
+      $('summary-rank').textContent = RANKS[state.rankIndex].title;
+      const goodCount = state.shiftHistory.filter((h) => h.quality !== 'wrong').length;
+      const pct = Math.round((goodCount / Math.max(1, state.shiftHistory.length)) * 100);
+      $('summary-accuracy').textContent = `${pct}%`;
+
+      $('summary-fallout-list').innerHTML = state.shiftHistory.map((h) => {
+        const tone = h.quality === 'optimal'
+          ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-100'
+          : h.quality === 'acceptable'
+            ? 'border-amber-500/40 bg-amber-950/30 text-amber-100'
+            : 'border-rose-500/50 bg-rose-950/40 text-rose-100';
+        const tag = h.action === 'timeout' ? 'BACKLOGGED' : h.action.toUpperCase();
+        return `
+          <div class="p-3.5 rounded-xl border ${tone} text-xs space-y-1">
+            <div class="flex items-center justify-between gap-2 font-mono-tech text-[11px] font-bold">
+              <span>${h.caseObj.id} — ${h.caseObj.item}</span>
+              <span class="opacity-85">${tag}</span>
+            </div>
+            <p class="leading-relaxed opacity-95">${h.fallout}</p>
+          </div>
+        `;
+      }).join('');
+
+      $('next-directive-title').textContent = `INCOMING DIRECTIVE — ${nextShift.title}`;
+      $('next-directive-body').textContent = nextShift.rule;
+      showScreen('shiftSummary');
+    }
+
+    function beginNextShift() {
+      SoundFX.click();
+      state.shiftIndex += 1;
+      state.caseIndex = 0;
+      state.shiftHistory = [];
+      state.overtimeUsedThisShift = false;
+      const shift = SHIFTS[state.shiftIndex];
+      state.intel = state.mode === 'crisis' ? Math.max(2, shift.intelGrant - 1) : shift.intelGrant;
+      state.timerSeconds = getShiftDuration(state.shiftIndex);
+
+      showScreen('game');
+      renderCurrentCase();
+      startTimer();
+
+      if (shift.num === 4) {
+        SoundFX.ring();
+        showToast('FLASHPOINT ALERT: 2 new entities added to Entity List!', 'bad');
+      }
+    }
+
+    // =========================================================================
+    // ENDGAME / POLICY IMPLEMENTATION DEBRIEF
+    // =========================================================================
+    function openDebrief() {
+      stopTimer();
+      $('modal-pause').classList.add('hidden');
+      $('modal-redphone').classList.add('hidden');
+      $('tension-vignette').style.opacity = '0';
+      state.paused = false;
+
+      const total = state.history.length;
+      const accurate = state.history.filter((h) => h.quality === 'optimal' || h.quality === 'acceptable').length;
+      const accPct = total > 0 ? Math.round((accurate / total) * 100) : 0;
+      const type1 = state.history.filter((h) => h.errorType === 'type1').length;
+      const type2 = state.history.filter((h) => h.errorType === 'type2').length;
+
+      // End-of-game badges
+      if (!state.terminatedReason && total >= 16) {
+        if (type2 === 0) state.badges.add('zero_leak');
+        if (type1 === 0) state.badges.add('frictionless');
+        if (accPct >= 80) state.badges.add('virtuoso');
+      }
+
+      let archetype = 'Balanced Strategic Enforcer';
+      let archDesc = 'You navigated competing security, commercial, and diplomatic pressures with calibrated discretion.';
+
+      if (state.terminatedReason) {
+        archetype = 'Policy Implementation Breakdown';
+        archDesc = state.terminatedReason;
+        $('debrief-status-tag').textContent = 'DESK TERMINATED';
+        $('debrief-status-tag').className = 'font-mono-tech text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      } else {
+        $('debrief-status-tag').textContent = 'SIMULATION COMPLETE';
+        $('debrief-status-tag').className = 'font-mono-tech text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        if (type1 > type2 + 1) {
+          archetype = 'Hawkish Gatekeeper';
+          archDesc = 'You prioritized national security above all else, limiting leakage—but Type I over-enforcement strained lawful trade and allies.';
+        } else if (type2 > type1 + 1) {
+          archetype = 'Trade-First Facilitator';
+          archDesc = 'You kept legitimate commerce flowing smoothly, but Type II enforcement gaps allowed illicit dual-use shipments through.';
+        } else if (accPct >= 85) {
+          archetype = 'Master Street-Level Strategist';
+          archDesc = 'Exceptional policy execution. You spotted form contradictions, triaged scarce intel, and balanced competing principals under pressure.';
+        }
+      }
+
+      $('debrief-final-rank').textContent = RANKS[state.rankIndex].title.toUpperCase();
+      $('debrief-archetype').textContent = archetype;
+      $('debrief-archetype-desc').textContent = archDesc;
+      $('debrief-score').textContent = state.score.toLocaleString();
+      $('debrief-xp-total').textContent = `${state.xp} Policy XP`;
+      $('stat-accuracy').textContent = `${accPct}%`;
+      $('stat-cases-count').textContent = `${accurate} / ${total} cases`;
+      $('stat-type1').textContent = type1;
+      $('stat-type2').textContent = type2;
+      $('stat-streak-intel').textContent = `${state.sharpEyeCount} / x${Math.min(4, 1 + Math.floor(state.maxStreak / 2))}`;
+
+      // Render Commendation Badges
+      $('debrief-badges').innerHTML = BADGE_DEFS.map((b) => {
+        const earned = state.badges.has(b.id);
+        return `
+          <div class="p-3 rounded-xl border flex items-start gap-2.5 ${earned ? 'bg-indigo-950/50 border-indigo-400/60' : 'bg-slate-950/60 border-slate-800/70 opacity-45'}">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${earned ? 'bg-indigo-500/25 text-indigo-300' : 'bg-slate-900 text-slate-600'}">
+              <i data-lucide="${b.icon}" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="font-bold text-xs ${earned ? 'text-white' : 'text-slate-400'}">${b.name}</div>
+              <div class="text-[10px] text-slate-400 leading-snug mt-0.5">${b.desc}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const rpSummary = state.redPhoneDecisions.length > 0
+        ? state.redPhoneDecisions.join(' ')
+        : 'Mid-shift Red Phone policy dilemmas test how agencies balance systemic rules against case-by-case discretion.';
+
+      const theoryCards = [
+        {
+          title: 'Street-Level Bureaucracy & Triage (Lipsky)',
+          text: `You reviewed ${total} filings, flagged ${state.sharpEyeCount} form discrepancies manually, and spent ${state.intelSpentTotal}⚡ Intel Tokens. Frontline officers effectively shape public policy through daily triage under finite capacity.`
+        },
+        {
+          title: 'Type I vs. Type II Enforcement Errors',
+          text: `Your desk logged ${type1} Type I error(s) (blocking lawful commerce) and ${type2} Type II error(s) (proliferation leakage). Calibrating CONDITION and HOLD rulings is how agencies narrow this asymmetric trade-off.`
+        },
+        {
+          title: 'Principal-Agent Tension & Political Costs',
+          text: `Even optimal enforcement carries institutional friction—such as losing political capital when defying Congressional pressure on CASE-301 or resisting over-broad DoD holds on CASE-303.`
+        },
+        {
+          title: 'Systemic Policy Choices (Red Phone Log)',
+          text: rpSummary
+        }
+      ];
+
+      $('theory-cards').innerHTML = theoryCards.map((t) => `
+        <div class="p-4 rounded-xl bg-slate-950/75 border border-slate-800 space-y-1.5">
+          <div class="font-bold text-sm text-white">${t.title}</div>
+          <p class="text-xs text-slate-300 leading-relaxed">${t.text}</p>
+        </div>
+      `).join('');
+
+      $('audit-log-list').innerHTML = state.history.map((h) => {
+        const badgeCls = h.quality === 'optimal'
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+          : h.quality === 'acceptable'
+            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+            : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+        return `
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-slate-100">${h.caseObj.id}: ${h.caseObj.item}</div>
+              <div class="flex items-center gap-1.5 font-mono-tech text-[10px]">
+                <span class="px-2 py-0.5 rounded border ${badgeCls}">YOU: ${h.action.toUpperCase()}</span>
+                <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">BEST: ${h.caseObj.best.join(' / ').toUpperCase()}</span>
+              </div>
+            </div>
+            <p class="text-slate-400 leading-relaxed">${h.caseObj.explanation}</p>
+          </div>
+        `;
+      }).join('');
+
+      showScreen('debrief');
+    }
+
+    function copyDebriefSummary() {
+      const total = state.history.length;
+      const accurate = state.history.filter((h) => h.quality !== 'wrong').length;
+      const type1 = state.history.filter((h) => h.errorType === 'type1').length;
+      const type2 = state.history.filter((h) => h.errorType === 'type2').length;
+      const earnedNames = BADGE_DEFS.filter((b) => state.badges.has(b.id)).map((b) => b.name).join(', ') || 'None';
+      const text = [
+        `DUAL-USE DESK — Policy Implementation Seminar Report`,
+        `Final Rank: ${RANKS[state.rankIndex].title} (${state.xp} XP) | Archetype: ${$('debrief-archetype').textContent}`,
+        `Score: ${state.score} | Accuracy: ${accurate}/${total} (${total ? Math.round((accurate / total) * 100) : 0}%)`,
+        `Type I Errors: ${type1} | Type II Errors: ${type2} | Form Discrepancies Flagged: ${state.sharpEyeCount}`,
+        `Final Pillars — Security: ${state.meters.security}, Trade: ${state.meters.trade}, Capacity: ${state.meters.capacity}, Diplomacy: ${state.meters.diplomacy}`,
+        `Medals Earned: ${earnedNames}`
+      ].join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Seminar report copied!', 'good')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Seminar report copied!', 'good'); }
+      catch (e) { showToast('Could not copy automatically.', 'warn'); }
+      ta.remove();
+    }
+
+    // =========================================================================
+    // START / RESET & EVENT LISTENERS
+    // =========================================================================
+    function startGame() {
+      const selectedMode = document.querySelector('input[name="gameMode"]:checked');
+      state.mode = selectedMode ? selectedMode.value : 'standard';
+      state.shiftIndex = 0;
+      state.caseIndex = 0;
+      state.meters = { security: 65, trade: 65, capacity: 65, diplomacy: 65 };
+      state.intel = state.mode === 'crisis' ? 3 : SHIFTS[0].intelGrant;
+      state.intelSpentTotal = 0;
+      state.overtimeUsedThisShift = false;
+      state.streak = 0;
+      state.maxStreak = 0;
+      state.score = 0;
+      state.xp = 0;
+      state.rankIndex = 0;
+      state.sharpEyeCount = 0;
+      state.proportionalCount = 0;
+      state.badges = new Set();
+      state.redPhoneDecisions = [];
+      state.redPhoneShownForShift = new Set();
+      state.timerSeconds = getShiftDuration(0);
+      state.paused = false;
+      state.locked = false;
+      state.history = [];
+      state.shiftHistory = [];
+      state.terminatedReason = null;
+
+      SoundFX.click();
+      renderEccnGuide();
+      showScreen('game');
+      renderCurrentCase();
+      startTimer();
+    }
+
+    function togglePause() {
+      if (screens.game.classList.contains('hidden')) return;
+      if (!$('modal-redphone').classList.contains('hidden')) return;
+      state.paused = !state.paused;
+      $('modal-pause').classList.toggle('hidden', !state.paused);
+      SoundFX.click();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+
+      document.querySelectorAll('input[name="gameMode"]').forEach((radio) => {
+        radio.addEventListener('change', () => {
+          document.querySelectorAll('#mode-selector label').forEach((lbl) => {
+            lbl.className = 'flex items-start gap-3 p-3 rounded-lg border border-slate-800 bg-slate-900/60 hover:border-slate-700 cursor-pointer transition';
+          });
+          radio.closest('label').className = 'flex items-start gap-3 p-3 rounded-lg border border-amber-500/60 bg-amber-500/10 cursor-pointer transition';
+        });
+      });
+
+      $('btn-start-game').addEventListener('click', startGame);
+      $('btn-next-shift').addEventListener('click', beginNextShift);
+      $('btn-restart-game').addEventListener('click', () => { stopTimer(); showScreen('start'); });
+      $('btn-copy-debrief').addEventListener('click', copyDebriefSummary);
+      $('btn-overtime-intel').addEventListener('click', burnCapacityForIntel);
+
+      $('btn-pause').addEventListener('click', togglePause);
+      $('btn-resume').addEventListener('click', togglePause);
+      $('btn-end-early').addEventListener('click', openDebrief);
+
+      $('btn-help').addEventListener('click', () => {
+        state.paused = true;
+        $('modal-help').classList.remove('hidden');
+        SoundFX.click();
+      });
+      $('btn-close-help').addEventListener('click', () => {
+        $('modal-help').classList.add('hidden');
+        state.paused = false;
+        SoundFX.click();
+      });
+
+      $('btn-mute').addEventListener('click', () => {
+        const m = SoundFX.toggleMute();
+        $('btn-mute').innerHTML = `<i data-lucide="${m ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>`;
+        if (window.lucide) lucide.createIcons();
+      });
+
+      $('btn-intel-entity').addEventListener('click', () => useIntel('entity'));
+      $('btn-intel-enduse').addEventListener('click', () => useIntel('enduse'));
+      $('btn-intel-interagency').addEventListener('click', () => useIntel('interagency'));
+
+      document.querySelectorAll('.stamp-btn').forEach((btn) => {
+        btn.addEventListener('click', () => evaluateDecision(btn.dataset.action));
+      });
+
+      document.querySelectorAll('.form-cell.inspectable').forEach((cell) => {
+        cell.addEventListener('click', () => inspectField(cell));
+      });
+
+      document.querySelectorAll('.binder-tab').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+          SoundFX.click();
+          const target = tabBtn.dataset.tab;
+          document.querySelectorAll('.binder-tab').forEach((b) => {
+            b.className = 'binder-tab py-2.5 px-2 text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition';
+          });
+          tabBtn.className = 'binder-tab py-2.5 px-2 text-amber-300 border-b-2 border-amber-400 bg-slate-900/80 transition';
+          ['entities', 'eccn', 'badges', 'rules'].forEach((t) => $(`tab-${t}`).classList.toggle('hidden', t !== target));
+        });
+      });
+
+      $('entity-search').addEventListener('input', (e) => renderEntityList(e.target.value));
+
+      window.addEventListener('keydown', (e) => {
+        if (screens.game.classList.contains('hidden')) return;
+        if (!$('modal-help').classList.contains('hidden') || !$('modal-redphone').classList.contains('hidden')) return;
+        if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+          if (e.key === 'Escape') document.activeElement.blur();
+          return;
+        }
+        if (e.key === '/') {
+          e.preventDefault();
+          document.querySelector('.binder-tab[data-tab="entities"]').click();
+          $('entity-search').focus();
+          return;
+        }
+        if (e.key === 'p' || e.key === 'P') { togglePause(); return; }
+        if (state.paused || state.locked) return;
+        if (e.key === '1') evaluateDecision('approve');
+        else if (e.key === '2') evaluateDecision('condition');
+        else if (e.key === '3') evaluateDecision('hold');
+        else if (e.key === '4') evaluateDecision('deny');
+        else if (e.key === 'q' || e.key === 'Q') useIntel('entity');
+        else if (e.key === 'w' || e.key === 'W') useIntel('enduse');
+        else if (e.key === 'e' || e.key === 'E') useIntel('interagency');
+      });
+    });
+  </script>
+</body>
+</html>
